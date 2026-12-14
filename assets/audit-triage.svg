@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 475" width="1200" height="475" role="img" aria-labelledby="t d" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+  <title id="t">How Ads Workbench triages a Search and AI Max account</title>
+  <desc id="d">Example from the built-in Nordic Skat and Revision Danish B2B synthetic demo: five structured inputs (12,001 paginated search terms, 500 DKK withheld spend, custom conversion goal 901, 62.5 percent 7-to-14-day conversion lag, and AI Max URL combinations) triage into four distinct actions: exclude gratis raadgivning skat, observe bogholderi til virksomhed pris during lag, clean up PDF Brochure Download in custom goal 901, and fix AI Max Final URL routing to /karriere.</desc>
+  <defs>
+    <marker id="aS" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#64748B"/></marker>
+    <filter id="sh" x="-8%" y="-8%" width="116%" height="124%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="473" rx="22" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="44" y="46" font-size="13" font-weight="700" letter-spacing="1.8" fill="#64748B">SEARCH &amp; AI MAX DIAGNOSTIC TRIAGE · BUILT-IN DEMO (NORDIC SKAT &amp; REVISION APS)</text>
+
+  <!-- Top Evidence Strip (5 inputs) -->
+  <rect x="44" y="68" width="1112" height="96" rx="14" fill="#0F172A"/>
+  <text x="68" y="92" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#94A3B8">COMPLETE SNAPSHOT INPUTS (READ-ONLY · RECONCILED BEFORE ANY RECOMMENDATION)</text>
+
+  <g font-size="12.5" font-weight="600" fill="#FFFFFF">
+    <rect x="64" y="106" width="204" height="42" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="78" y="124" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#60A5FA">12,001 search terms</text>
+    <text x="78" y="140" font-size="11" fill="#CBD5E1">2 API pages · no truncation</text>
+
+    <rect x="280" y="106" width="204" height="42" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="294" y="124" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#FBBF24">500 DKK withheld</text>
+    <text x="294" y="140" font-size="11" fill="#CBD5E1">kept explicit vs totals</text>
+
+    <rect x="496" y="106" width="204" height="42" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="510" y="124" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#34D399">62.5% in 7–14d lag</text>
+    <text x="510" y="140" font-size="11" fill="#CBD5E1">conversion lag buckets</text>
+
+    <rect x="712" y="106" width="204" height="42" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="726" y="124" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#FBBF24">Custom goal 901</text>
+    <text x="726" y="140" font-size="11" fill="#CBD5E1">campaign goal overrides</text>
+
+    <rect x="928" y="106" width="208" height="42" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="942" y="124" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#60A5FA">AI Max URL views</text>
+    <text x="942" y="140" font-size="11" fill="#CBD5E1">separate grain · no overlap</text>
+  </g>
+
+  <!-- Down connectors into 4 verdict cards -->
+  <g stroke="#64748B" stroke-width="2" fill="none">
+    <path d="M174 166v34" marker-end="url(#aS)"/>
+    <path d="M458 166v34" marker-end="url(#aS)"/>
+    <path d="M742 166v34" marker-end="url(#aS)"/>
+    <path d="M1026 166v34" marker-end="url(#aS)"/>
+  </g>
+
+  <!-- 4 Verdict Cards (width=264, gap=18) -->
+  <g filter="url(#sh)">
+    <rect x="44" y="206" width="264" height="216" rx="16" fill="#FFFFFF" stroke="#FECACA"/>
+    <rect x="326" y="206" width="264" height="216" rx="16" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <rect x="608" y="206" width="264" height="216" rx="16" fill="#FFFFFF" stroke="#FDE68A"/>
+    <rect x="890" y="206" width="266" height="216" rx="16" fill="#FFFFFF" stroke="#BFDBFE"/>
+  </g>
+
+  <!-- Top color bars -->
+  <path d="M44 222a16 16 0 0 1 16-16h232a16 16 0 0 1 16 16v4H44z" fill="#DC2626"/>
+  <path d="M326 222a16 16 0 0 1 16-16h232a16 16 0 0 1 16 16v4H326z" fill="#059669"/>
+  <path d="M608 222a16 16 0 0 1 16-16h232a16 16 0 0 1 16 16v4H608z" fill="#D97706"/>
+  <path d="M890 222a16 16 0 0 1 16-16h234a16 16 0 0 1 16 16v4H890z" fill="#2563EB"/>
+
+  <!-- Card 1: Exclude -->
+  <rect x="64" y="242" width="114" height="22" rx="11" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="121" y="257" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">EXCLUDE NOW</text>
+  <text x="64" y="288" font-size="15.5" font-weight="700" fill="#0F172A">gratis rådgivning skat</text>
+  <text x="64" y="307" font-size="12.5" font-style="italic" fill="#64748B">"free tax advice"</text>
+  <text x="64" y="334" font-size="13" fill="#334155">2,400 DKK · 0 conv</text>
+  <text x="64" y="353" font-size="13" fill="#334155">Matches excluded demand</text>
+  <path d="M64 372h224" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="64" y="396" font-size="12.5" font-weight="700" fill="#B91C1C">→ Direct API exact negative</text>
+
+  <!-- Card 2: Observe -->
+  <rect x="346" y="242" width="136" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="414" y="257" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">OBSERVE · LAG GUARD</text>
+  <text x="346" y="288" font-size="15.5" font-weight="700" fill="#0F172A">bogholderi ... pris</text>
+  <text x="346" y="307" font-size="12.5" font-style="italic" fill="#64748B">"business bookkeeping price"</text>
+  <text x="346" y="334" font-size="13" fill="#334155">1,800 DKK · 0.5 conv</text>
+  <text x="346" y="353" font-size="13" fill="#334155">Still inside 14-day lag window</text>
+  <path d="M346 372h224" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="346" y="396" font-size="12.5" font-weight="700" fill="#047857">→ Hold, do not exclude early</text>
+
+  <!-- Card 3: Fix Goal -->
+  <rect x="628" y="242" width="136" height="22" rx="11" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="696" y="257" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle">FIX BIDDING SIGNAL</text>
+  <text x="628" y="288" font-size="15.5" font-weight="700" fill="#0F172A">PDF Brochure Download</text>
+  <text x="628" y="307" font-size="12.5" font-style="italic" fill="#64748B">secondary action left biddable</text>
+  <text x="628" y="334" font-size="13" fill="#334155">Inside custom goal 901 with</text>
+  <text x="628" y="353" font-size="13" fill="#334155">Qualified B2B Inquiries</text>
+  <path d="M628 372h224" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="628" y="396" font-size="12.5" font-weight="700" fill="#B45309">→ Remove from goal (manual)</text>
+
+  <!-- Card 4: AI Max URL -->
+  <rect x="910" y="242" width="136" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="978" y="257" font-size="11" font-weight="700" fill="#1D4ED8" text-anchor="middle">AI MAX URL LEAKAGE</text>
+  <text x="910" y="288" font-size="15.5" font-weight="700" fill="#0F172A">studiejob bogholder</text>
+  <text x="910" y="307" font-size="12.5" font-style="italic" fill="#64748B">"student bookkeeper job"</text>
+  <text x="910" y="334" font-size="13" fill="#334155">950 DKK · 0 conv</text>
+  <text x="910" y="353" font-size="13" fill="#334155">Final URL routed to /karriere</text>
+  <path d="M910 372h226" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="910" y="396" font-size="12.5" font-weight="700" fill="#1D4ED8">→ URL exclusion + negative</text>
+
+  <text x="600" y="452" font-size="13" font-weight="600" fill="#475569" text-anchor="middle">Non-Search campaigns (Performance Max, Shopping, Display, Video) are inventoried alongside Search so budget never vanishes silently.</text>
+</svg>

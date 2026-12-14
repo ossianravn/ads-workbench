@@ -1,0 +1,144 @@
+<p align="center">
+  <img src="assets/header.jpg" alt="A workbench seen from above with four steps laid out from left to right. 1 Ask: a note that says 'Where is our ad budget being wasted?'. 2 Review: a magnifying glass over a long list of search terms, with one line highlighted: 'free tax advice, 2,400 kr, 0 leads'. 3 Approve: a card stamped 'Approved'. 4 Follow up: a calendar with a circled date and a rising chart." width="100%">
+</p>
+
+<h1 align="center">Ads Workbench</h1>
+
+<p align="center">
+  <strong>Lets your AI assistant review your Google Ads account, prepare the fixes,<br>and check a few weeks later whether they worked.</strong>
+</p>
+
+<p align="center">
+  <a href="#what-works-today"><img src="https://img.shields.io/badge/status-early%20version%200.1-D97706?style=flat-square" alt="Status: early version 0.1"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/price-free%20%C2%B7%20open%20source-059669?style=flat-square" alt="Free and open source"></a>
+</p>
+
+---
+
+Ads Workbench is a free add-on for an AI assistant. You ask about your Google Ads account in plain language. The assistant answers from the whole account, shows the figures each answer rests on, and changes nothing until you have approved it.
+
+It is made for people responsible for Google Ads results, in a company or at an agency. Today it works with Search campaigns, including those that use AI Max, the Google setting that lets Google show your ads on more searches than your keywords cover.
+
+It runs in three assistants: **Claude Code** from Anthropic, **Codex** from OpenAI and **Antigravity** from Google. These are the assistants that are installed on your own computer and can work with files and programs there. The chat versions in a web browser, such as ChatGPT or Gemini on the web, cannot run it.
+
+> **This is an early version.** It has been tried on one real campaign, by a program and not yet by an assistant in a chat. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
+
+## What you can ask
+
+| You ask | You get |
+| --- | --- |
+| "Where are we wasting money in our Search campaigns?" | The problems that cost the most, each with the amount and the figures behind it |
+| "Why did our cost per lead go up last month?" | The likely causes, kept apart: different searches, dearer clicks, leads that have not been counted yet, or a setting someone changed |
+| "Which searches should we go after for our bookkeeping service?" | Keyword ideas grouped by what the searcher wants, matched to your services and pages, and a list of searches to block from day one |
+| "Plan a Search campaign for our new service." | A proposed structure and budget, with every assumption written out so you can challenge it |
+| "Write the ads and get the campaign ready." | Ads that fit Google's length limits and promise only what you can back up, as files ready for Google Ads Editor |
+| "Block the searches that don't fit us." | A list of searches to block, which you approve before anything changes |
+| "Did last month's changes work?" | A verdict on each change: keep it, do more of it, adjust it, undo it, give it more time, or cannot be judged |
+
+The first time you use it on an account, the assistant asks you about the business: what you sell, who you do not want to reach, which enquiries count as real leads, and roughly what a customer is worth. It measures the account against those answers.
+
+## What a review finds
+
+Ads Workbench includes a made-up Danish accounting firm, Nordic Skat & Revision, so you can try it without connecting anything. A review of that firm's account reports this:
+
+- **Money spent on the wrong searches.** DKK 2,400 went to people searching for "gratis rådgivning skat" (free tax advice) and DKK 950 to "studiejob bogholder" (student job as a bookkeeper). Neither search produced a lead. The firm sells paid accounting to companies.
+- **A brochure download counted as a lead.** One campaign tells Google to chase PDF brochure downloads as well as real enquiries, so Google bids for people who only want the brochure.
+- **Recent days that look worse than they are.** 62.5% of the firm's leads arrive more than two days after the click. The last few days of any report are therefore incomplete, and the review says so before anyone cuts a campaign because of them.
+- **Spend that Google does not itemise.** DKK 500 of the Search spend cannot be traced to any search Google reports. It is shown on a line of its own.
+
+Every finding names the figures it rests on. Where the data is missing, the finding says "unknown".
+
+## Nothing changes without your approval
+
+Reviewing an account never changes it. Changes happen in one of two ways, and both end with you.
+
+**Blocking a search.** This is the only change Ads Workbench makes in Google Ads itself: it can add a search as a negative keyword (exact match) in one campaign, so your ads stop showing on it, and it can remove a negative keyword it added earlier. Before it does, the assistant shows you the plan and gives you a command. You run that command yourself in a command window (Terminal on a Mac, PowerShell on Windows) and type `APPROVE`. Saying yes in the chat is not enough, and the assistant cannot run the command for you. That way no change can happen because an assistant misread a message or approved its own plan. Afterwards it reads the account again and saves a receipt of what Google stored.
+
+**Everything larger.** New campaigns, ad groups, keywords and ads are delivered as files for Google Ads Editor, Google's free desktop program. You import the files, look them over in Editor and publish them yourself.
+
+Ads Workbench cannot change budgets, bids, campaign status or your existing ads.
+
+## It comes back to see whether a change worked
+
+Blocking a search does not by itself save money, because Google spends the budget on other searches instead. What counts is whether those searches bring better leads. So Ads Workbench saves each change together with what it was expected to do and a date to look again.
+
+When that date has passed, the assistant brings the change up the next time you work on the account. You give it the results from your CRM or sales system for the period (leads, customers, revenue), typed into the chat or as a spreadsheet file. It checks whether something else in the account changed at the same time, and gives its verdict: keep it, do more of it, adjust it, undo it, give it more time, or cannot be judged.
+
+## Where your data goes
+
+- **No subscription and no Ads Workbench account.** It is free and open source. You need one of the three AI assistants, which have their own prices.
+- **Stored on your computer.** Ads Workbench has no server. What it collects from Google Ads is saved in a folder on your computer, one folder per client. You can back the folder up, move it, or open it later in another of the three assistants.
+- **Read by your assistant.** The figures the assistant uses to answer you pass through the company behind that assistant, like everything else you do in it.
+- **Access to Google Ads is stored apart from the client folders.** Sharing a client folder does not share your access.
+
+## What works today
+
+Version 0.1 is an early release.
+
+| Part | Where it stands |
+| --- | --- |
+| The built-in example company | Works when automated tests run it from review to follow-up. |
+| The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. Nobody has yet held a whole conversation with it in any of them, so expect rough edges. |
+| Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
+| Your account read through another tool | Works on one real campaign when a program makes the calls: the full review, from the answers a separate read-only connector gave. No assistant has yet run the steps on its own. |
+| A live connection to Google Ads | Built, but never run against a real account. Try it on an account where mistakes are cheap. |
+| Files for Google Ads Editor | Produced and checked by automated tests. Not yet imported into Editor itself. |
+| Campaign types | Search and AI Max. Performance Max, Shopping, Display and Video are listed in a review so their spend stays visible, but they are not analysed. |
+
+## Try it with the example company
+
+Installing takes a command window. If that is not for you, hand this section to a colleague who is used to one.
+
+You need one of the three assistants, [Git](https://git-scm.com) and [Node.js](https://nodejs.org) version 24 or newer.
+
+**1. Download and build**
+
+```bash
+git clone https://github.com/ossianravn/ads-workbench.git
+cd ads-workbench
+npm install
+npm run build
+```
+
+**2. Add it to your assistant**
+
+Claude Code, each time you start it:
+
+```bash
+claude --plugin-dir /path/to/ads-workbench/dist/claude/ads-workbench
+```
+
+Codex, once:
+
+```bash
+codex plugin marketplace add /path/to/ads-workbench
+codex plugin add ads-workbench@ads-workbench-development
+```
+
+Antigravity, once:
+
+```bash
+agy plugin install ./dist/antigravity/ads-workbench
+```
+
+**3. Ask for the example**
+
+> Create a folder called ads-workbench-demo in my home folder, open it as an Ads Workbench workspace, run the built-in example, and show me the top findings.
+
+The assistant loads the example company, reviews its account and walks you through the findings, a change to approve and the follow-up. No Google Ads account is involved.
+
+If the assistant cannot start Ads Workbench, the usual cause is an older Node.js. [Setup and reference](docs/setup-and-reference.md#if-the-assistant-cannot-start-ads-workbench) explains the fix.
+
+## Use it on your own account
+
+There are three ways to bring in your own figures. All are described step by step in [Setup and reference](docs/setup-and-reference.md#use-your-own-account).
+
+- **Export reports from Google Ads** and ask the assistant to import them. This needs no technical setup, and runs the search-term check only.
+- **Let another tool read the account.** If your assistant already has a tool that can query your Google Ads account, ask it to review the account through that tool. Every check runs, with no Google setup in Ads Workbench.
+- **Connect to Google Ads directly.** This needs a Google Cloud project and takes someone technical to set up once.
+
+## For developers
+
+[Setup and reference](docs/setup-and-reference.md) covers how Ads Workbench is built, every check a review runs, the command-line tool, connecting accounts, and what has and has not been verified.
+
+Ads Workbench is released under the [MIT License](LICENSE). The projects it builds on are listed in [NOTICE](NOTICE).

@@ -1,0 +1,24 @@
+Ads Workbench
+Copyright (c) 2026 ossianravn
+
+This project incorporates contracts, schemas, and adapted patterns from:
+
+1. Agent Plugins Specification 1.0.0
+   Source: https://github.com/agentplugins/agent-plugins-spec
+   Pinned commit: a22c4937fb463d79e4a9d361580aa56d2116a631
+   Files: packaging/schemas/1.0.0/plugin.schema.json, packaging/schemas/1.0.0/mcp.schema.json
+
+2. Unpublished projects by the same author
+   Usage: Adapted Google Ads REST request, account routing, field catalog, and cache patterns;
+   CCC26 keyword-research operation contracts, locale enums, fit/intent semantics.
+
+3. Open Computer Use (ossianravn/open-computer-use)
+   Source: https://github.com/ossianravn/open-computer-use
+   Reviewed baseline commit: f49821dc8e85f91bf2072ef8a07efacdebc4e7d7
+   Usage: Optional desktop companion capability contract and native packaging references.
+
+Third-party runtime libraries bundled into built artifacts:
+- @modelcontextprotocol/sdk (MIT)
+- zod (MIT)
+- decimal.js (MIT)
+- canonicalize (Apache-2.0)

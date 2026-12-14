@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+  <title id="t">Code handles the math and safety; your AI agent handles commercial judgment</title>
+  <desc id="d">Ads Workbench splits work cleanly between a local TypeScript MCP engine (paginated collection, exact money and lag math, 18 four-state checks, RSA linting, Editor TSV export, validate_only and readback), a local SQLite evidence ledger shared across Claude Code, Codex and Antigravity, and your AI agent (business context, causal investigation, ad strategy and outcome verdicts).</desc>
+  <defs>
+    <marker id="aB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2563EB"/></marker>
+    <marker id="aS" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0F172A"/></marker>
+    <filter id="sh" x="-8%" y="-8%" width="116%" height="124%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/></filter>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="468" rx="22" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="44" y="48" font-size="13" font-weight="700" letter-spacing="1.8" fill="#64748B">CORE ARCHITECTURE · CODE DOES THE MATH &amp; SAFETY · YOUR AGENT DOES THE JUDGMENT</text>
+
+  <!-- Left panel: Deterministic TypeScript Engine -->
+  <g filter="url(#sh)">
+    <rect x="44" y="72" width="376" height="334" rx="16" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <path d="M44 88a16 16 0 0 1 16-16h344a16 16 0 0 1 16 16v42H44z" fill="#0F172A"/>
+  <text x="68" y="102" font-size="15.5" font-weight="700" fill="#FFFFFF">Deterministic TypeScript Engine</text>
+  <text x="68" y="120" font-size="11.5" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">local stdio MCP · Node 24 · zero native addons</text>
+
+  <g font-size="13.5" fill="#1E293B">
+    <rect x="64" y="144" width="336" height="40" rx="8" fill="#F1F5F9"/>
+    <circle cx="82" cy="164" r="4.5" fill="#2563EB"/>
+    <text x="96" y="169"><tspan font-weight="700">Complete pulls:</tspan> paginates past 10k rows</text>
+
+    <rect x="64" y="194" width="336" height="40" rx="8" fill="#F1F5F9"/>
+    <circle cx="82" cy="214" r="4.5" fill="#2563EB"/>
+    <text x="96" y="219"><tspan font-weight="700">Exact math:</tspan> money, lag &amp; withheld spend</text>
+
+    <rect x="64" y="244" width="336" height="40" rx="8" fill="#F1F5F9"/>
+    <circle cx="82" cy="264" r="4.5" fill="#059669"/>
+    <text x="96" y="269"><tspan font-weight="700">18 checks:</tspan> pass / fail / unknown / n/a</text>
+
+    <rect x="64" y="294" width="336" height="40" rx="8" fill="#F1F5F9"/>
+    <circle cx="82" cy="314" r="4.5" fill="#059669"/>
+    <text x="96" y="319"><tspan font-weight="700">Build lint:</tspan> RSA widths &amp; UTF-16LE TSVs</text>
+
+    <rect x="64" y="344" width="336" height="40" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+    <circle cx="82" cy="364" r="4.5" fill="#D97706"/>
+    <text x="96" y="369"><tspan font-weight="700">Write safety:</tspan> SHA-256, lock &amp; readback</text>
+  </g>
+
+  <!-- Center panel: Local Evidence Ledger -->
+  <g filter="url(#sh)">
+    <rect x="466" y="88" width="268" height="302" rx="16" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  </g>
+  <rect x="484" y="106" width="232" height="28" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="600" y="124" font-size="12" font-weight="700" letter-spacing="1.2" fill="#1D4ED8" text-anchor="middle">LOCAL EVIDENCE LEDGER</text>
+  <text x="600" y="152" font-size="12" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">workbench.sqlite + artifacts/</text>
+
+  <g font-size="12.5" font-weight="600" fill="#0F172A">
+    <rect x="484" y="168" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="539" y="189" text-anchor="middle">Profile</text>
+    <rect x="606" y="168" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="661" y="189" text-anchor="middle">Capability</text>
+
+    <rect x="484" y="210" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="539" y="231" text-anchor="middle">Snapshot</text>
+    <rect x="606" y="210" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="661" y="231" text-anchor="middle">Finding</text>
+
+    <rect x="484" y="252" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="539" y="273" text-anchor="middle">ChangeSet</text>
+    <rect x="606" y="252" width="110" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="661" y="273" text-anchor="middle">Outcome</text>
+  </g>
+
+  <path d="M484 306h232" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="600" y="330" font-size="12.5" font-weight="700" fill="#059669" text-anchor="middle">Portable across hosts</text>
+  <text x="600" y="349" font-size="12" fill="#475569" text-anchor="middle">Claude Code · Codex · Antigravity</text>
+  <text x="600" y="370" font-size="11.5" fill="#D97706" font-weight="600" text-anchor="middle">Credentials &amp; grants stay outside</text>
+
+  <!-- Right panel: Your AI Agent -->
+  <g filter="url(#sh)">
+    <rect x="780" y="72" width="376" height="334" rx="16" fill="#FFFFFF" stroke="#BFDBFE"/>
+  </g>
+  <path d="M780 88a16 16 0 0 1 16-16h344a16 16 0 0 1 16 16v42H780z" fill="#2563EB"/>
+  <text x="804" y="102" font-size="15.5" font-weight="700" fill="#FFFFFF">Your AI Agent + 8 Google Ads Skills</text>
+  <text x="804" y="120" font-size="11.5" fill="#DBEAFE" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">uses your host model · zero extra AI keys</text>
+
+  <g font-size="13.5" fill="#1E293B">
+    <rect x="800" y="144" width="336" height="40" rx="8" fill="#EFF6FF"/>
+    <circle cx="818" cy="164" r="4.5" fill="#2563EB"/>
+    <text x="832" y="169"><tspan font-weight="700">Business fit:</tspan> offers, margins &amp; exclusions</text>
+
+    <rect x="800" y="194" width="336" height="40" rx="8" fill="#EFF6FF"/>
+    <circle cx="818" cy="214" r="4.5" fill="#2563EB"/>
+    <text x="832" y="219"><tspan font-weight="700">Root cause:</tspan> why CPA or lead quality moved</text>
+
+    <rect x="800" y="244" width="336" height="40" rx="8" fill="#EFF6FF"/>
+    <circle cx="818" cy="264" r="4.5" fill="#2563EB"/>
+    <text x="832" y="269"><tspan font-weight="700">Strategy:</tspan> commercial ad angles &amp; tests</text>
+
+    <rect x="800" y="294" width="336" height="40" rx="8" fill="#EFF6FF"/>
+    <circle cx="818" cy="314" r="4.5" fill="#059669"/>
+    <text x="832" y="319"><tspan font-weight="700">Challenge:</tspan> flags missing data &amp; lag risk</text>
+
+    <rect x="800" y="344" width="336" height="40" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <circle cx="818" cy="364" r="4.5" fill="#059669"/>
+    <text x="832" y="369"><tspan font-weight="700">Follow-up:</tspan> mature CRM outcome verdicts</text>
+  </g>
+
+  <!-- Bidirectional connectors -->
+  <g stroke-width="2.5" fill="none">
+    <path d="M422 214h38" stroke="#0F172A" marker-end="url(#aS)"/>
+    <path d="M464 264h-38" stroke="#0F172A" marker-end="url(#aS)"/>
+    <path d="M736 214h38" stroke="#2563EB" marker-end="url(#aB)"/>
+    <path d="M778 264h-38" stroke="#2563EB" marker-end="url(#aB)"/>
+  </g>
+
+  <text x="600" y="442" font-size="13.5" font-weight="600" fill="#475569" text-anchor="middle">Raw reports stay out of the chat window. Your agent works from bounded summaries and exact record citations.</text>
+</svg>

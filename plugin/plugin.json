@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ads-workbench",
+  "version": "0.1.0",
+  "description": "Research, audit, plan and improve Google Ads using business context, account evidence and saved outcomes.",
+  "author": {
+    "name": "ossianravn"
+  },
+  "homepage": "https://github.com/ossianravn/ads-workbench#readme",
+  "repository": "https://github.com/ossianravn/ads-workbench.git",
+  "license": "MIT",
+  "keywords": ["google-ads", "ppc", "research", "campaign-planning"]
+}

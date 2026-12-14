@@ -1,0 +1,27 @@
+# Setup, Doctor, Demo, and Imports
+
+## Initial Setup Sequence
+
+1. Open the workspace with `ads_workspace` (`action: "open"`). Note whether `storage_mode` is `explicit_user_workspace` or `host_local_default` (export host-local workspaces before uninstalling).
+2. Run `ads_doctor` (`probe: "read"` when connected, else `"configuration"`). Report readiness per operation (`available`, `unavailable`, `unknown`) and exact setup repairs.
+3. Discover accounts via `ads_accounts` and bind the explicit scope with `ads_workspace` (`action: "select_account"`). Never guess an account from display name alone.
+4. Load or create the business profile via `ads_profile` (`action: "upsert"` with `expected_revision: 0` for new profiles). Capture offers, excluded demand, primary goals, conversion mappings, economics (when known), approved brand claims, landing pages, and accepted exceptions. Mark inferred values with `origin: "inferred"`.
+
+## Account Read Through Another Tool (No Connection Here)
+
+Use this when Ads Workbench has no Google Ads connection and another tool in the session (a data connector, an API client) can run Google Ads queries on the account. Every check can run this way.
+
+1. Open the workspace and save the business profile as in the setup sequence. Use a `scope` with the real `customer_id` and any `connection_id` (for example `import-default`); add `campaign_ids` to review only some campaigns.
+2. Call `ads_collect` with `freshness: "queries_only"`, that scope, the window and the recipe ids. Nothing is collected. The answer holds, per recipe, the `query`, ready `import` arguments and the steps below.
+3. Run each `query` with the other tool, changing nothing in it but the row limit or paging that tool requires. Only read with it: changes to the account go through `ads_execute` or Editor files, never through the other tool. Run `campaign_configuration` first: a query with `only_if` (the three AI Max queries, which are large) is skipped unless that answer meets the condition.
+4. Get every row. Tools cut answers without saying so: an answer with exactly as many rows as the tool's limit (often 100, 500 or 10,000) is cut, even when the tool reports that nothing is left. Set the limit yourself, and page or split the query until every part comes back below the limit: by date, or by one more condition on a field such as status, so that the parts cover every row exactly once. The parts of one query go in one file. If an answer cannot be made whole, keep it and mark it in step 6. `ads_import` warns when an answer has such a round number of rows.
+5. Save each answer as a `.json` file: an array of row objects keyed by API field names (`metrics.costMicros`, `metrics.cost_micros` and nested objects all work), or the raw search response. Save a query that returned nothing as `[]`: an empty answer is evidence (no changes, no late conversions), a missing one is not.
+6. Call `ads_import` once per file with that recipe's `import` arguments plus `workspace_id`, `request_id` and `source_path`. Pass the `snapshot_id` from the first import with every later one. Add `mapping.truncated: true` for an answer that was cut short.
+7. Call `ads_analyze` with the snapshot. Report the source mode as `imported`, name the tool the data came through, and list every check that ran on a cut-short answer (the `limitations` of `ads_analyze` name them) or answered `unknown`.
+
+## Offline Modes (No Credentials Required)
+
+- **Synthetic demo:** Open a scratch workspace, then call `ads_workspace` (`action: "seed_demo"`). It selects the deterministic Danish Search + AI Max account (`9001002003`), saves its business profile, and returns `profile_ref`, `goal_id` and a ready `suggested_collect` (scope, window, recipe ids) for `ads_collect`. Do not hand-write a demo profile: the demo findings depend on the seeded one. From there audit, prepare an exact-negative plan, simulate execution, log journal outcomes, and reopen history. Clearly label all synthetic outputs and simulated receipts. `seed_demo` refuses a workspace that has a live account selected.
+- **Offline evidence imports:** Call `ads_import` on CSV, JSONL, JSON arrays, or saved Google Ads Search/SearchStream response JSON. When `ads_import` returns `status: "needs_input"` for ambiguous locale decimal separators, confirm `decimal_separator` with the user before committing.
+- **Reviewing imported files:** `ads_analyze` reads a snapshot, and imports build one. For each file pass the profile's `scope`, `kind: "ads_export"` and `mapping.recipe_id` (the recipe the file stands in for, for example `search_terms` or `campaign_daily`); pass the `snapshot_id` the first import returns with every further file. English Google Ads export headers are mapped to API field names, and a `Cost` column in currency units becomes `metrics.cost_micros`; name any other column in `mapping.columns` (`{"Søgeterm": "search_term_view.search_term"}`). If the answer is `needs_input` with `missing_fields`, the file lacks a column the recipe's check reads: map it, or ask the user to export the report again with that column (campaign names are not campaign IDs). Then call `ads_analyze` with the snapshot. Controls without data answer `unknown`; say which reports would fill them.
+- **Portable bundles:** Use `ads_workspace` (`action: "export"` / `"import"`) to move evidence between local hosts, Windows/WSL, or chat surfaces. Credentials and execution grants are excluded; imported plans require verified local mapping and fresh authority before execution.

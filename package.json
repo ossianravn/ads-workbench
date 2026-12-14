@@ -1,0 +1,36 @@
+{
+  "name": "ads-workbench",
+  "version": "0.1.0",
+  "description": "Research, audit, plan and improve Google Ads using business context, account evidence and saved outcomes.",
+  "license": "MIT",
+  "author": "ossianravn",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ossianravn/ads-workbench.git"
+  },
+  "homepage": "https://github.com/ossianravn/ads-workbench#readme",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node packaging/build.mjs",
+    "validate:package": "node packaging/validate.mjs",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.ts\"",
+    "verify": "npm run check && npm run build && npm run validate:package && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "canonicalize": "^2.0.0",
+    "decimal.js": "^10.5.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
+  }
+}

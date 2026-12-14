@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "product": "ads-workbench",
+  "product_version": "0.1.0",
+  "recorded_at": "2026-12-11T16:00:00Z",
+  "agent_plugins_spec_version": "1.0.0",
+  "agent_plugins_spec_commit": "a22c4937fb463d79e4a9d361580aa56d2116a631",
+  "runtime": {
+    "node_version": "v24.19.0",
+    "os": "win32",
+    "arch": "x64"
+  },
+  "surfaces": [
+    {
+      "host": "portable-agent-plugins",
+      "surface": "local-stdio-mcp-and-cli",
+      "adapter": "dist/portable/ads-workbench",
+      "transport": "stdio",
+      "server_identity": "ads-workbench@0.1.0",
+      "tool_count": 20,
+      "checks": [
+        { "id": "schema_1_0_0_validation", "status": "passed", "evidence": "npm run validate:package (Ajv2020 against pinned 1.0.0 schemas)" },
+        { "id": "path_with_spaces_readonly_stdio_launch", "status": "passed", "evidence": "tests/t8-installed-demo.test.ts" },
+        { "id": "synthetic_t1_to_t8_suite", "status": "passed", "evidence": "npm test (T1..T8)" }
+      ],
+      "verified_workflows": ["setup", "doctor", "demo", "audit", "diagnose", "research", "plan", "create", "optimize", "evaluate", "next"],
+      "known_limitations": [
+        "Live Google Ads v26 read/write smoke requires configured OAuth or service-account credentials and a designated live test customer.",
+        "Live CCC26 run requires a configured CCC endpoint and organization token.",
+        "Live Google Ads Editor desktop import verification requires running exported UTF-16LE TSV files in target Google Ads Editor version."
+      ],
+      "next_verification": "Run opt-in live Google Ads read/validate/negative smoke and target Editor version import."
+    },
+    {
+      "host": "claude-code",
+      "surface": "cli",
+      "host_version": "2.1.337",
+      "adapter": "dist/claude/ads-workbench",
+      "transport": "stdio",
+      "checks": [
+        { "id": "claude_plugin_validate", "status": "passed", "evidence": "claude plugin validate dist/claude/ads-workbench (8 skills, 1 stdio MCP server)" },
+        { "id": "built_runtime_tools_list_and_reopen", "status": "passed", "evidence": "tests/t8-installed-demo.test.ts against dist/claude/ads-workbench/runtime/server.mjs" },
+        { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending live installed Claude Code interactive conversation check" }
+      ],
+      "known_limitations": ["Claude Desktop Cowork and Claude Desktop chat interactive surface checks remain pending."]
+    },
+    {
+      "host": "antigravity",
+      "surface": "cli",
+      "host_version": "1.5.29",
+      "adapter": "dist/antigravity/ads-workbench",
+      "transport": "stdio",
+      "checks": [
+        { "id": "agy_validate_strict_native", "status": "passed", "evidence": "agy plugin validate --strict dist/antigravity/ads-workbench (8 skills, 1 MCP server)" },
+        { "id": "agy_validate_strict_portable", "status": "passed", "evidence": "agy plugin validate --strict dist/portable/ads-workbench (8 skills, 1 MCP server)" },
+        { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending live installed Antigravity conversation check" }
+      ],
+      "known_limitations": ["App and IDE interactive surfaces remain pending separate verification."]
+    },
+    {
+      "host": "codex",
+      "surface": "cli",
+      "host_version": "0.163.0",
+      "adapter": "dist/portable/ads-workbench + .agents/plugins/marketplace.json",
+      "transport": "stdio",
+      "checks": [
+        { "id": "marketplace_catalog_validation", "status": "passed", "evidence": "npm run validate:package verifies .agents/plugins/marketplace.json resolves ./dist/portable/ads-workbench" },
+        { "id": "marketplace_add_and_plugin_add", "status": "passed", "evidence": "2026-12-14, isolated CODEX_HOME: `codex plugin marketplace add <repo>` then `codex plugin add ads-workbench@ads-workbench-development` installs the plugin and registers its stdio MCP server with PLUGIN_ROOT and PLUGIN_DATA expanded. Opening the repository alone does not register it." },
+        { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending fresh Codex conversation check" }
+      ],
+      "known_limitations": ["Fresh interactive Codex CLI and desktop conversation checks remain pending."]
+    }
+  ]
+}

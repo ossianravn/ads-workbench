@@ -1,0 +1,89 @@
+import { majorToMicros } from './decimal.ts';
+import { RECIPES } from './recipes.ts';
+
+type Row = Record<string, unknown>;
+
+/** English column headers of Google Ads report exports, and the API field each one holds. */
+const HEADER_ALIASES: Record<string, string> = {
+  'search term': 'search_term_view.search_term',
+  'campaign id': 'campaign.id',
+  campaign: 'campaign.name',
+  'ad group id': 'ad_group.id',
+  'ad group': 'ad_group.name',
+  day: 'segments.date',
+  'impr.': 'metrics.impressions',
+  impressions: 'metrics.impressions',
+  clicks: 'metrics.clicks',
+  cost: 'metrics.cost',
+  conversions: 'metrics.conversions',
+  'conv. value': 'metrics.conversions_value',
+  'conversion action': 'segments.conversion_action_name',
+  'currency code': 'customer.currency_code',
+};
+
+/** The fields the review reads from the reports people export by hand. Other recipes fall back to their key fields. */
+const REVIEW_FIELDS: Record<string, string[]> = {
+  search_terms: ['campaign.id', 'search_term_view.search_term', 'metrics.cost_micros', 'metrics.conversions'],
+  campaign_daily: ['campaign.id', 'segments.date', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  conversion_lag: ['campaign.id', 'segments.conversion_lag_bucket', 'metrics.conversions'],
+  conversion_action_daily: ['campaign.id', 'segments.date', 'segments.conversion_action', 'metrics.conversions'],
+};
+
+const API_NAME_FIELDS = ['segments.conversion_lag_bucket'];
+
+export function fieldsTheReviewReads(recipeId: string): string[] {
+  const recipe = RECIPES[recipeId];
+  if (!recipe) return [];
+  if (REVIEW_FIELDS[recipeId]) return REVIEW_FIELDS[recipeId]!;
+  const keys = recipe.grain_keys.filter((k) => !k.endsWith('.resource_name'));
+  return keys.length > 0 ? keys : recipe.grain_keys;
+}
+
+/** Which field each file column lands in: the caller's mapping first, then the known export headers. */
+export function columnTargets(headers: string[], columns: Record<string, string> = {}): Record<string, string> {
+  const taken = new Set(headers);
+  const targets: Record<string, string> = {};
+  for (const header of headers) {
+    const target = columns[header] ?? HEADER_ALIASES[header.trim().toLowerCase()];
+    if (!target || target === header || (taken.has(target) && !columns[header])) continue;
+    targets[header] = target;
+    taken.add(target);
+  }
+  return targets;
+}
+
+export interface MappedImport {
+  rows: Row[];
+  headers: string[];
+  applied_columns: Record<string, string>;
+  missing_fields: string[];
+}
+
+/**
+ * Renames an imported report's columns to the field names the review reads, turns a cost in
+ * currency units into micros, and says which fields the recipe's checks would not find.
+ */
+export function mapImportedRows(rows: Row[], headers: string[], recipeId: string, columns: Record<string, string> = {}): MappedImport {
+  const targets = columnTargets(headers, columns);
+  const mapped = rows.map((row) => {
+    const out: Row = {};
+    for (const [key, value] of Object.entries(row)) out[targets[key] ?? key] = value;
+    const cost = out['metrics.cost'];
+    if (out['metrics.cost_micros'] === undefined && cost !== undefined) {
+      out['metrics.cost_micros'] = /^-?\d+(?:\.\d+)?$/.test(String(cost)) ? majorToMicros(String(cost), { allowRounding: true }) : null;
+    }
+    return out;
+  });
+  // A report with headers and no rows still shows which columns it has.
+  const present = new Set([...headers.map((header) => targets[header] ?? header), ...mapped.flatMap((row) => Object.keys(row))]);
+  if (present.has('metrics.cost')) present.add('metrics.cost_micros');
+  const required = fieldsTheReviewReads(recipeId);
+  // The review compares these values with Google's API names; a report export spells them as text ("2-3 days").
+  const misspelled = API_NAME_FIELDS.filter((field) => required.includes(field) && mapped.some((row) => row[field] != null && !/^[A-Z][A-Z0-9_]*$/.test(String(row[field]))));
+  return {
+    rows: mapped,
+    headers: [...present],
+    applied_columns: targets,
+    missing_fields: [...required.filter((field) => !present.has(field)), ...misspelled.map((field) => `${field} (as Google Ads API names, for example LESS_THAN_ONE_DAY)`)],
+  };
+}

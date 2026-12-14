@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 505" width="1200" height="505" role="img" aria-labelledby="t d" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+  <title id="t">Two delivery paths: narrow verified API writes and Google Ads Editor builds</title>
+  <desc id="d">Direct Google Ads API writes in v0.1 are restricted strictly to campaign-level exact Search negatives and removal of plugin-created negatives, passing SHA-256 plan fingerprinting, Google validate_only and conflict checks, out-of-band terminal approval, write locking on timeouts, and fresh readback. Full Search campaign builds go through four-layer RSA, claim, fit and tone validation into six numbered UTF-16LE Google Ads Editor TSV files plus a landing-page brief and row-by-row delivery reconciliation.</desc>
+  <defs>
+    <marker id="aB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2563EB"/></marker>
+    <marker id="aA" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#D97706"/></marker>
+    <marker id="aE" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#059669"/></marker>
+    <filter id="sh" x="-8%" y="-8%" width="116%" height="124%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/></filter>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="503" rx="22" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="44" y="44" font-size="13" font-weight="700" letter-spacing="1.8" fill="#64748B">EXECUTION BOUNDARY · TWO SAFE DELIVERY PATHS</text>
+
+  <!-- PATH A: Direct API (top lane) -->
+  <rect x="34" y="62" width="1132" height="202" rx="16" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <rect x="54" y="78" width="212" height="24" rx="12" fill="#0F172A"/>
+  <text x="160" y="94" font-size="11" font-weight="700" letter-spacing="1" fill="#FFFFFF" text-anchor="middle">PATH A · DIRECT API WRITES</text>
+  <text x="280" y="95" font-size="13" font-weight="600" fill="#475569">Hard-capped to campaign-level exact Search negatives (and undoing plugin-created negatives)</text>
+
+  <g filter="url(#sh)">
+    <rect x="54" y="114" width="242" height="92" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <rect x="328" y="114" width="242" height="92" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <rect x="602" y="114" width="252" height="92" rx="12" fill="#FFFBEB" stroke="#FDE68A"/>
+    <rect x="886" y="114" width="258" height="92" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+  </g>
+
+  <text x="70" y="138" font-size="14" font-weight="700" fill="#0F172A">1. Fingerprinted plan</text>
+  <text x="70" y="160" font-size="12.5" fill="#475569">Immutable ChangeSet locked</text>
+  <text x="70" y="178" font-size="12.5" fill="#475569">to exact SHA-256 digest</text>
+
+  <text x="344" y="138" font-size="14" font-weight="700" fill="#0F172A">2. Preflight &amp; collisions</text>
+  <text x="344" y="160" font-size="12.5" fill="#475569">Google validate_only plus live</text>
+  <text x="344" y="178" font-size="12.5" fill="#475569">positive-keyword conflict check</text>
+
+  <text x="618" y="138" font-size="14" font-weight="700" fill="#B45309">3. Terminal APPROVE</text>
+  <text x="618" y="160" font-size="12.5" fill="#475569">Separate local CLI grant —</text>
+  <text x="618" y="178" font-size="12.5" fill="#475569">chat text can never execute</text>
+
+  <text x="902" y="138" font-size="14" font-weight="700" fill="#047857">4. Apply &amp; fresh readback</text>
+  <text x="902" y="160" font-size="12.5" fill="#475569">Mutates campaign, re-reads live</text>
+  <text x="902" y="178" font-size="12.5" fill="#475569">(bypassing cache), saves receipt</text>
+
+  <g fill="none" stroke-width="2.2">
+    <path d="M298 160h24" stroke="#2563EB" marker-end="url(#aB)"/>
+    <path d="M572 160h24" stroke="#D97706" marker-end="url(#aA)"/>
+    <path d="M856 160h24" stroke="#059669" marker-end="url(#aE)"/>
+  </g>
+
+  <rect x="54" y="218" width="538" height="32" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="70" y="238" font-size="12" fill="#991B1B"><tspan font-weight="700">Timeout guard:</tspan> SQLite lock holds plan until live readback reconciles — never double-submits</text>
+
+  <rect x="606" y="218" width="538" height="32" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="622" y="238" font-size="12" fill="#065F46"><tspan font-weight="700">Undo guard:</tspan> Removes only plugin-created negatives; existing negatives &amp; bids untouched</text>
+
+  <!-- PATH B: Google Ads Editor (bottom lane) -->
+  <rect x="34" y="280" width="1132" height="196" rx="16" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <rect x="54" y="296" width="246" height="24" rx="12" fill="#2563EB"/>
+  <text x="177" y="312" font-size="11" font-weight="700" letter-spacing="1" fill="#FFFFFF" text-anchor="middle">PATH B · GOOGLE ADS EDITOR BUILDS</text>
+  <text x="314" y="313" font-size="13" font-weight="600" fill="#475569">Full Search campaigns &amp; restructures never fire blind API creates — inspect and post in Editor</text>
+
+  <g filter="url(#sh)">
+    <rect x="54" y="332" width="242" height="126" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <rect x="328" y="332" width="242" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <rect x="602" y="332" width="252" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <rect x="886" y="332" width="258" height="126" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+  </g>
+
+  <text x="70" y="356" font-size="14" font-weight="700" fill="#1E3A8A">1. Demand research</text>
+  <text x="70" y="378" font-size="12.5" fill="#334155">Account history, CSV/JSON,</text>
+  <text x="70" y="396" font-size="12.5" fill="#334155">or optional self-hosted CCC26</text>
+  <text x="70" y="422" font-size="12" font-weight="600" fill="#1D4ED8">Retains rejected &amp; competitor</text>
+  <text x="70" y="438" font-size="12" font-weight="600" fill="#1D4ED8">terms to seed launch negatives</text>
+
+  <text x="344" y="356" font-size="14" font-weight="700" fill="#0F172A">2. Four-layer lint</text>
+  <text x="344" y="378" font-size="12.5" fill="#334155">• Google RSA double-width limits</text>
+  <text x="344" y="397" font-size="12.5" fill="#334155">• Profile-backed factual claims</text>
+  <text x="344" y="416" font-size="12.5" fill="#334155">• Offer &amp; landing-page alignment</text>
+  <text x="344" y="435" font-size="12.5" fill="#334155">• Client tone &amp; avoided words</text>
+
+  <text x="618" y="356" font-size="14" font-weight="700" fill="#0F172A">3. Six UTF-16LE TSVs</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" fill="#1E293B">
+    <text x="618" y="376">01-campaigns · 02-locations</text>
+    <text x="618" y="394">03-ad-groups · 04-keywords</text>
+    <text x="618" y="412">05-negatives · 06-rsas</text>
+  </g>
+  <text x="618" y="438" font-size="12" font-weight="600" fill="#2563EB">+ standalone landing-page brief</text>
+
+  <text x="902" y="356" font-size="14" font-weight="700" fill="#047857">4. Reconciled delivery</text>
+  <text x="902" y="378" font-size="12.5" fill="#334155">Import, check &amp; post in Editor</text>
+  <text x="902" y="402" font-size="12.5" fill="#334155">Track every row outcome:</text>
+  <text x="902" y="422" font-size="12" font-weight="700" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#047857">added · updated · skipped · error</text>
+  <text x="902" y="442" font-size="11.5" fill="#475569">Desktop import check pending live test</text>
+
+  <g fill="none" stroke-width="2.2">
+    <path d="M298 395h24" stroke="#2563EB" marker-end="url(#aB)"/>
+    <path d="M572 395h24" stroke="#2563EB" marker-end="url(#aB)"/>
+    <path d="M856 395h24" stroke="#059669" marker-end="url(#aE)"/>
+  </g>
+</svg>

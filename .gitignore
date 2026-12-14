@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+*.tgz
+*.zip
+.DS_Store
+Thumbs.db
+tmp/
+
+# Working notes stay local
+.dev-docs/
+HANDOFF.md
+PROJECT.md
