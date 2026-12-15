@@ -10,6 +10,7 @@ import {
 } from '../providers/synthetic/configFixtures.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
+import { OVERVIEW_RECIPES } from '../domain/recipesOverview.ts';
 import type { AppContext } from './context.ts';
 import { handleAccounts, handleProfile, handleWorkspace } from './workspaceService.ts';
 
@@ -36,7 +37,8 @@ export const DEMO_RECIPE_IDS = [
   'recent_changes',
   'ai_max_combinations',
   'ai_max_expanded_urls',
-] as const;
+  ...Object.keys(OVERVIEW_RECIPES),
+];
 
 export const DEMO_SCOPE: Scope = {
   connection_id: 'synthetic-default',
@@ -219,6 +221,7 @@ export async function handleSeedDemo(
     next_actions: [
       { action: 'ads_collect', reason: 'Collect the demo evidence with data.suggested_collect (add request_id and question).' },
       { action: 'ads_analyze', reason: `Then audit the snapshot with profile_ref and goal_id '${DEMO_GOAL_ID}'.` },
+      { action: 'ads_overview', reason: 'Or draw the snapshot as an overview page with charts.' },
     ],
   });
 }

@@ -38,6 +38,10 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   ai_max_combinations: '1.0.0',
   ai_max_expanded_urls: '1.1.0',
   ai_max_expansion_assets: '1.1.0',
+  overview_campaigns: '1.0.0',
+  overview_campaigns_before: '1.0.0',
+  overview_daily: '1.0.0',
+  overview_conversions: '1.0.0',
 };
 
 export const RULE_VERSIONS: Record<string, string> = {

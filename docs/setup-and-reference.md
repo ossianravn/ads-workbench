@@ -21,7 +21,7 @@ This page is for the person who installs Ads Workbench, connects it to an accoun
   <img src="../assets/architecture-split.svg" alt="Architecture diagram. On the left a local TypeScript MCP engine that pages through data, does the money and conversion-lag arithmetic, runs the checks, validates ads and guards writes. In the centre a SQLite file holding six kinds of record: profile, capability, snapshot, finding, change set and outcome. On the right the AI agent with eight Google Ads skills, which judges business fit, diagnoses causes and explains trade-offs." width="100%">
 </p>
 
-Ads Workbench is an agent plugin: a local MCP server (TypeScript, stdio, 20 tools) plus 8 Agent Skills. It runs inside Claude Code, Codex or Antigravity, needs no AI API key of its own and has no hosted backend.
+Ads Workbench is an agent plugin: a local MCP server (TypeScript, stdio, 21 tools) plus 9 Agent Skills. It runs inside Claude Code, Codex or Antigravity, needs no AI API key of its own and has no hosted backend.
 
 The work is split in two. Code does what must be exact: paging through every row of a report, adding up money, checking ad lengths, and guarding every write. The agent does what needs judgment: whether a search fits the business, which explanation is most likely, what to do first.
 
@@ -108,6 +108,26 @@ A finding cites the dataset it rests on, the competing explanations, and the nex
 
 </details>
 
+## What an overview shows
+
+Ask for an overview of the whole account, of one campaign type, of campaigns you name, or of what changed. The agent collects five small queries, and `ads_overview` computes every figure and draws one page with charts, in Danish or English. The page is a single HTML file in the workspace's `artifacts/` folder. It opens in any browser, runs no scripts and loads nothing from the internet. It holds the account's real figures, so treat it like any other client report.
+
+From top to bottom, the page shows:
+
+- the result in one line, and the key figures against the same number of days just before
+- what stands out
+- how the money flows from campaigns to what it brought
+- which campaigns moved the spend
+- each campaign's share of the spend beside its share of the conversions
+- spend and conversions day by day
+- what counts as a conversion, and what is measured without counting
+- what was changed in the account, without naming who did it
+- every campaign in a table
+
+**How a campaign is judged.** Each campaign's conversions are compared with what the same spend brings in the other campaigns of its kind: brand campaigns against brand campaigns, the rest against the rest. It is called cheaper or dearer only when the difference is larger than chance explains. With too little spend to tell, or no other campaign of its kind, the page says so. The comparison always uses the whole account, so a campaign keeps its verdict when the overview is narrowed. Brand campaigns are recognised by "brand" in the name; tell the agent if yours are named differently.
+
+**What it does not tell.** It shows that a change and a shift fall together, not that one caused the other. Conversions recorded days after the click are still missing from the last days. Google keeps the change history for 30 days.
+
 ## How changes are made
 
 <p align="center">
@@ -155,11 +175,12 @@ Each host passes its own data folder to the server. `ads_workspace` reports it a
 
 ## Skills and tools
 
-Eight skills (`ads-workbench`, `ads-audit`, `ads-diagnose`, `ads-research`, `ads-plan`, `ads-create`, `ads-optimize`, `ads-evaluate`) sit on top of 20 MCP tools.
+Nine skills (`ads-workbench`, `ads-overview`, `ads-audit`, `ads-diagnose`, `ads-research`, `ads-plan`, `ads-create`, `ads-optimize`, `ads-evaluate`) sit on top of 21 MCP tools.
 
 | Skill | Example prompt | Output |
 | --- | --- | --- |
 | Setup and health | "Open workspace `./client-a` and run a health check." | Readiness report, connected account, guided business profile |
+| Overview | "Give me an overview of everything we run, for a meeting." | One page with charts: spend, results, the campaigns that stand out, and what changed |
 | Audit | "Audit our Search and AI Max campaigns. What deserves attention first?" | Decision brief across the controls, spend not itemised, inventory of other campaign types |
 | Diagnose | "Why did cost per qualified lead jump over the last 30 days?" | Causes kept apart: traffic mix, click price, conversion delay, recent goal or bid changes |
 | Research | "Analyse our search history and this keyword CSV for bookkeeping opportunities." | Hypotheses, mapping to offers and pages, low-fit terms kept as launch negatives |
@@ -273,7 +294,7 @@ Without CCC26, research works from account search history and imported keyword l
 
 | Area | In 0.1 | Planned as separate extensions |
 | --- | --- | --- |
-| **Channels** | Search and AI Max: reviews, research, builds and exact negatives. Other campaign types are inventoried. | Performance Max, Shopping, Display and Video |
+| **Channels** | Search and AI Max: reviews, research, builds and exact negatives. Other campaign types are inventoried, and shown in the overview. | Performance Max, Shopping, Display and Video |
 | **Data sources** | Google Ads REST `v26`, CSV/TSV/JSON/JSONL import, optional CCC26, the built-in example | Search Console, GA4, Ads Transparency Center, Keyword Planner |
 | **Live changes** | Campaign-level exact Search negatives, and removing negatives the plugin created | Wider campaign, ad, keyword, bid or budget changes |
 | **Campaign builds** | Ad validation, landing-page briefs, six Editor files, comparison after import | Automating the browser or Google Ads Editor |
@@ -285,10 +306,11 @@ The health check (`ads_doctor`, or `doctor` in the CLI) reports what is ready fo
 
 The record is in [`compatibility-receipt.json`](compatibility-receipt.json).
 
-- **Verified locally on Node 24:** type check, the builds for all three hosts and the Codex marketplace catalog, manifest validation (`claude plugin validate`, `agy plugin validate --strict`, Agent Plugins 1.0.0 schemas), and 9 automated end-to-end tests. The tests cover the example review, imports, Editor files, mocked execution with timeout handling, and reopening a workspace in another host. In Codex, adding the marketplace and the plugin registers the MCP server.
+- **Verified locally on Node 24:** type check, the builds for all three hosts and the Codex marketplace catalog, manifest validation (`claude plugin validate`, `agy plugin validate --strict`, Agent Plugins 1.0.0 schemas), and 10 automated end-to-end tests. The tests cover the example review, the overview page, imports, Editor files, mocked execution with timeout handling, and reopening a workspace in another host. In Codex, adding the marketplace and the plugin registers the MCP server.
 - **Tried on a real account (2026-12-14, read-only):** Google accepts all 26 queries a review sends (the newest, `campaign_conversion_goals`, was tried on 2026-12-15). The full review ran on one live Search campaign, with the data read through a separate read-only connector and imported. A program made the tool calls; no assistant chose them.
 - **Tried in a conversation (2026-12-15, the built-in example):** Claude Code, started from the command line with the built plugin and its tools allowed in advance, was given the README prompt and two follow-up questions. The assistant chose every tool call itself: the review, saving the findings, preparing and dry-running two exact negatives, and explaining what each campaign bids on. Its figures were checked against the example's data. It stopped where a person has to approve the plan in a terminal, so applying a plan and following it up have not been tried in chat.
 - **Tried in a conversation about a real account (2026-12-15, read-only):** Claude Code, with its tools allowed in advance, reviewed one live Search campaign through a separate read-only connector. The assistant chose every tool call itself. It collected the 23 queries that applied and skipped the three AI Max ones, since the campaign does not use AI Max. Its rows were compared with answers fetched separately: 21 of the 23 datasets were identical, and the other two differed only in how `false` was written, which the review reads the same way. The sums the assistant worked out itself in its reply were not recomputed. Nothing was changed in the account.
+- **The overview (2026-12-15):** Claude Code drew it in conversations, choosing every tool call itself: for the built-in example, whole and then narrowed to Search, and for all campaigns of one real account, read-only through the same connector. The rows it saved from the real account matched a separate fetch in spend, clicks, counted conversions and changes. Google also accepts the daily and conversion queries narrowed to chosen campaigns. The real account ran Search and Demand Gen only.
 - **Imports, on the same rows:** written out as a report CSV, a saved API response and a JSON array, the rows gave the same results.
 - **Only run on the example so far:** the custom-goal part of `MEAS-01` and the page check in `AI-01`.
 - **What Google's API allows, and how the review handles it:**

@@ -17,16 +17,17 @@
 
 Ads Workbench is a free add-on for an AI assistant. You ask about your Google Ads account in plain language. The assistant answers from the whole account, shows the figures each answer rests on, and changes nothing until you have approved it.
 
-It is made for people responsible for Google Ads results, in a company or at an agency. Today it works with Search campaigns, including those that use AI Max, the Google setting that lets Google show your ads on more searches than your keywords cover.
+It is made for people responsible for Google Ads results, in a company or at an agency. An overview covers every campaign type. Reviews, new campaigns and changes cover Search campaigns today, including those that use AI Max, the Google setting that lets Google show your ads on more searches than your keywords cover.
 
 It runs in three assistants: **Claude Code** from Anthropic, **Codex** from OpenAI and **Antigravity** from Google. These are the assistants that are installed on your own computer and can work with files and programs there. The chat versions in a web browser, such as ChatGPT or Gemini on the web, cannot run it.
 
-> **This is an early version.** An assistant has reviewed one real campaign with it in a chat. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
+> **This is an early version.** An assistant has reviewed one real campaign with it in a chat, and drawn an overview of one real account. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
 
 ## What you can ask
 
 | You ask | You get |
 | --- | --- |
+| "Give me an overview of everything we run in Google Ads." | A page with charts you can show at a meeting: what you spend, what it brings, which campaigns stand out, and what was changed. Also for one campaign type or the campaigns you name |
 | "Where are we wasting money in our Search campaigns?" | The problems that cost the most, each with the amount and the figures behind it |
 | "Why did our cost per lead go up last month?" | The likely causes, kept apart: different searches, dearer clicks, leads that have not been counted yet, or a setting someone changed |
 | "Which searches should we go after for our bookkeeping service?" | Keyword ideas grouped by what the searcher wants, matched to your services and pages, and a list of searches to block from day one |
@@ -79,11 +80,12 @@ Version 0.1 is an early release.
 | --- | --- |
 | The built-in example company | Works when automated tests run it from review to follow-up. |
 | The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex or Antigravity, so expect rough edges there. |
+| The overview page | Works in Claude Code on the example company and on one real account, where the spend, clicks and conversions matched a separate check. The real account ran Search and Demand Gen; other campaign types have not been tried on real data. |
 | Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
 | Your account read through another tool | Works on one real campaign: an assistant in Claude Code ran the full review by itself through a separate read-only connector, and the data it collected matched a separate check. Nobody has yet tried it in Codex or Antigravity. |
 | A live connection to Google Ads | Built, but never run against a real account. Try it on an account where mistakes are cheap. |
 | Files for Google Ads Editor | Produced and checked by automated tests. Not yet imported into Editor itself. |
-| Campaign types | Search and AI Max. Performance Max, Shopping, Display and Video are listed in a review so their spend stays visible, but they are not analysed. |
+| Campaign types | An overview shows all of them. A review covers Search and AI Max; it lists Performance Max, Shopping, Display and Video so their spend stays visible, but does not analyse them. |
 
 ## Try it with the example company
 

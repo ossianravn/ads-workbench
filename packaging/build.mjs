@@ -114,8 +114,8 @@ async function main() {
     keywords: portablePluginJson.keywords,
     suggestedPrompts: [
       'Run the Ads Workbench synthetic Search demo and show me the top findings',
+      'Give me an overview of everything we run in Google Ads, with charts I can show at a meeting',
       'Audit my Search account for excluded demand, goal mismatches, and AI Max expansion',
-      'Research a Danish B2B service and export a validated Google Ads Editor campaign',
     ],
   };
   const agyMcp = {

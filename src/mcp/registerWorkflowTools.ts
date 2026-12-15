@@ -13,6 +13,7 @@ import {
   FindingRevisitSchema,
   NarrativeSectionSchema,
 } from '../contracts/mcpWorkflows.ts';
+import { AdsOverviewInputSchema } from '../contracts/mcpOverview.ts';
 import { EvaluationSpecSchema, JournalEntryBodySchema, OutcomeBodySchema } from '../contracts/outcomes.ts';
 import {
   ExperimentSpecBodySchema,
@@ -198,6 +199,14 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
     title: 'Evaluate intervention outcomes',
     description: 'Compute deterministic EvaluationDrafts with confounder checks and save reasoned Outcome verdicts.',
     inputSchema: AdsEvaluateWireSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  });
+
+  registerWorkbenchTool(server, ctx, {
+    name: 'ads_overview',
+    title: 'Overview page with charts',
+    description: 'Draw what runs in the account, or a part of it, as a finished page with charts: spend, results, what moved, what changed, every campaign type. Computes all figures from a snapshot of the overview_* recipes and recent_changes, and returns them with the page path.',
+    inputSchema: AdsOverviewInputSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });
 

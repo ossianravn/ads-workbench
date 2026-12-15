@@ -1,6 +1,6 @@
 ---
 name: ads-workbench
-description: Route Google Ads requests across setup, doctor, synthetic demo, Search audits, diagnosis, tracking checks, keyword research, campaign planning, Ads Editor creation, exact-negative execution, business outcomes, next-action reviews, and portfolio capability reporting.
+description: Route Google Ads requests across setup, doctor, synthetic demo, account overviews, Search audits, diagnosis, tracking checks, keyword research, campaign planning, Ads Editor creation, exact-negative execution, business outcomes, next-action reviews, and portfolio capability reporting.
 compatibility: Requires Node.js 24+ LTS and the bundled ads-workbench stdio MCP server. Works offline with synthetic demo or imported evidence before live credentials are configured.
 ---
 
@@ -17,7 +17,8 @@ Connect Google Ads account evidence and business context to decisions, campaign 
    - **Another tool:** no connection here, but another tool in this session can run Google Ads queries on the account → `ads_collect` with `freshness: "queries_only"`, run the queries it returns with that tool, and import the answers with `ads_import`. Follow the steps in [references/setup-and-modes.md](references/setup-and-modes.md).
    - **Report files:** neither → ask the user to export the reports named in that reference and import them. Fewer checks can run.
 4. Route by requested outcome:
-   - Built-in example (`demo`) → in a new workspace, call `ads_workspace` (`action: "seed_demo"`), then `ads_collect` with the `suggested_collect` it returns, then `ads_analyze` with its `profile_ref` and `goal_id`. Label every figure as synthetic.
+   - Built-in example (`demo`) → in a new workspace, call `ads_workspace` (`action: "seed_demo"`), then `ads_collect` with the `suggested_collect` it returns, then `ads_analyze` with its `profile_ref` and `goal_id`, or `ads_overview` for a page with charts. Label every figure as synthetic.
+   - Overview, status, report or visualization of what runs, what it brings or what changed → follow `ads-overview`.
    - Broad account review → follow `ads-audit`.
    - Performance shift, CPA spike, or tracking check (`tracking` alias) → follow `ads-diagnose`.
    - Keyword/market discovery or creative ideation (`ideate` alias) → follow `ads-research`.

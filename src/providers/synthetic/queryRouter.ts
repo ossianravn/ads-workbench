@@ -1,11 +1,13 @@
 import type { NegativeCriterionState } from '../types.ts';
 import type { SyntheticDatasetSet } from './metricFixtures.ts';
+import { isOverviewQuery, overviewRows } from './overviewFixtures.ts';
 
 export function routeSyntheticQuery(
   query: string,
   datasets: SyntheticDatasetSet,
   negatives: Map<string, NegativeCriterionState>
 ): Record<string, unknown>[] {
+  if (isOverviewQuery(query)) return overviewRows(query);
   if (query.includes('FROM search_term_view')) return datasets.searchTerms;
   if (query.includes('FROM ai_max_search_term_ad_combination_view')) return datasets.aiMaxCombinations;
   if (query.includes('FROM expanded_landing_page_view')) return datasets.aiMaxExpandedUrls;

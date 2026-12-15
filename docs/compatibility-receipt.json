@@ -17,7 +17,7 @@
       "adapter": "dist/portable/ads-workbench",
       "transport": "stdio",
       "server_identity": "ads-workbench@0.1.0",
-      "tool_count": 20,
+      "tool_count": 21,
       "checks": [
         { "id": "schema_1_0_0_validation", "status": "passed", "evidence": "npm run validate:package (Ajv2020 against pinned 1.0.0 schemas)" },
         { "id": "path_with_spaces_readonly_stdio_launch", "status": "passed", "evidence": "tests/t8-installed-demo.test.ts" },
@@ -38,10 +38,11 @@
       "adapter": "dist/claude/ads-workbench",
       "transport": "stdio",
       "checks": [
-        { "id": "claude_plugin_validate", "status": "passed", "evidence": "claude plugin validate dist/claude/ads-workbench (8 skills, 1 stdio MCP server)" },
+        { "id": "claude_plugin_validate", "status": "passed", "evidence": "claude plugin validate dist/claude/ads-workbench (9 skills, 1 stdio MCP server)" },
         { "id": "built_runtime_tools_list_and_reopen", "status": "passed", "evidence": "tests/t8-installed-demo.test.ts against dist/claude/ads-workbench/runtime/server.mjs" },
         { "id": "example_conversation_check", "status": "passed", "evidence": "2026-12-15, `claude -p --plugin-dir dist/claude/ads-workbench` with the plugin's tools allowed in advance: the README example prompt and two follow-ups; the assistant chose the tool calls and its figures matched the example data. Stopped at terminal approval of the plan." },
         { "id": "real_account_review_conversation_check", "status": "passed", "evidence": "2026-12-15, the same way, read-only, on one live Search campaign through a separate read-only connector: the assistant chose the tool calls, collected the 23 queries that applied, and its rows matched a separate fetch. Nothing was changed in the account." },
+        { "id": "overview_conversation_check", "status": "passed", "evidence": "2026-12-15, the same way: an overview of the built-in example, whole and narrowed to Search, and of one real account, read-only through a separate connector. The assistant chose the tool calls, and spend, clicks, counted conversions and changes matched a separate fetch." },
         { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending: a person in an interactive session, with permission prompts, terminal approval and applying the plan" }
       ],
       "known_limitations": ["Claude Desktop Cowork and Claude Desktop chat interactive surface checks remain pending."]
@@ -53,8 +54,8 @@
       "adapter": "dist/antigravity/ads-workbench",
       "transport": "stdio",
       "checks": [
-        { "id": "agy_validate_strict_native", "status": "passed", "evidence": "agy plugin validate --strict dist/antigravity/ads-workbench (8 skills, 1 MCP server)" },
-        { "id": "agy_validate_strict_portable", "status": "passed", "evidence": "agy plugin validate --strict dist/portable/ads-workbench (8 skills, 1 MCP server)" },
+        { "id": "agy_validate_strict_native", "status": "passed", "evidence": "agy plugin validate --strict dist/antigravity/ads-workbench (9 skills, 1 MCP server)" },
+        { "id": "agy_validate_strict_portable", "status": "passed", "evidence": "agy plugin validate --strict dist/portable/ads-workbench (9 skills, 1 MCP server)" },
         { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending live installed Antigravity conversation check" }
       ],
       "known_limitations": ["App and IDE interactive surfaces remain pending separate verification."]

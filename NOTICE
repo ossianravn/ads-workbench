@@ -22,3 +22,4 @@ Third-party runtime libraries bundled into built artifacts:
 - zod (MIT)
 - decimal.js (MIT)
 - canonicalize (Apache-2.0)
+- pele (MIT)

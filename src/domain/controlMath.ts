@@ -121,3 +121,9 @@ export function fewerThanExpected(
   const expected = segment.cost * (comparison.conv / comparison.cost);
   return { expected, flagged: chanceOfAtMost(Math.ceil(segment.conv), expected) < 0.05 };
 }
+
+/** The other direction: would a result this high happen less than 1 time in 20 when `expected` were expected? */
+export function moreThanExpected(conv: number, expected: number): boolean {
+  const k = Math.floor(conv);
+  return k > 0 && 1 - chanceOfAtMost(k - 1, expected) < 0.05;
+}

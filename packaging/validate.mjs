@@ -17,6 +17,7 @@ const REQUIRED_SKILLS = [
   'ads-create',
   'ads-optimize',
   'ads-evaluate',
+  'ads-overview',
 ];
 
 const errors = [];
@@ -68,7 +69,7 @@ function validateSkills(pkgDir, label) {
     .sort();
   check(
     JSON.stringify(actualDirs) === JSON.stringify([...REQUIRED_SKILLS].sort()),
-    `${label}: skills directories (${actualDirs.join(', ')}) do not match required 8 skills`
+    `${label}: skills directories (${actualDirs.join(', ')}) do not match required ${REQUIRED_SKILLS.length} skills`
   );
 
   const nameRegex = /^(?!.*--)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
@@ -166,6 +167,8 @@ function main() {
   if (existsSync(ANTIGRAVITY)) {
     check(existsSync(join(ANTIGRAVITY, '.antigravity-plugin', 'plugin.json')), 'antigravity missing .antigravity-plugin/plugin.json');
     check(existsSync(join(ANTIGRAVITY, 'mcp_config.json')), 'antigravity missing mcp_config.json');
+    const { suggestedPrompts } = JSON.parse(readFileSync(join(ANTIGRAVITY, '.antigravity-plugin', 'plugin.json'), 'utf8'));
+    check(suggestedPrompts.length <= 3, 'antigravity suggestedPrompts: the app shows only the first 3');
     validateSkills(ANTIGRAVITY, 'antigravity');
   }
 
@@ -186,7 +189,7 @@ function main() {
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log('Package validation PASSED (Agent Plugins 1.0.0, Claude native, Antigravity native, 8 skills, containment, <=300 lines).');
+  console.log('Package validation PASSED (Agent Plugins 1.0.0, Claude native, Antigravity native, 9 skills, containment, <=300 lines).');
 }
 
 main();

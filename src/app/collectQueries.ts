@@ -2,16 +2,22 @@ import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.t
 import type { AdsCollectInput } from '../contracts/mcpCore.ts';
 import type { AccountProfileBody } from '../contracts/profile.ts';
 import { getRecipe } from '../domain/recipes.ts';
+import { OVERVIEW_RECIPE_IDS } from '../domain/recipesOverview.ts';
 import type { AppContext } from './context.ts';
 import { compileRecipeQuery } from './recipeCollector.ts';
 
+/** An overview reads its own few queries and the change history; anything more is for the review. */
+const forOverviewOnly = (recipeIds: string[]): boolean => recipeIds.includes('overview_campaigns') && recipeIds.every((id) => OVERVIEW_RECIPE_IDS.includes(id));
+
 /** How the host turns the queries into a reviewable snapshot. Returned with them, so the route does not depend on a skill being loaded. */
-const STEPS = [
-  'Run each query with a tool that can read this Google Ads account, changing nothing in it but the row limit or paging that tool requires. Only read with it: never use it to change the account. Run campaign_configuration first: a query with only_if is skipped unless that answer meets the condition.',
+const stepsFor = (recipeIds: string[]): string[] => [
+  `Run each query with a tool that can read this Google Ads account, changing nothing in it but the row limit or paging that tool requires. Only read with it: never use it to change the account.${recipeIds.some((id) => getRecipe(id).category === 'ai_max') ? ' Run campaign_configuration first: a query with only_if is skipped unless that answer meets the condition.' : ''}`,
   'Get every row. Tools cut answers without saying so: an answer with exactly as many rows as the tool\'s limit (often 100, 500 or 10,000) is cut. Set the limit yourself, and page or split the query until every part comes back below the limit: by date, or by one more condition on a field such as status, so that the parts cover every row exactly once. Save the parts of one query in one file. If an answer cannot be made whole, import it with mapping.truncated: true.',
   'Save each answer as a UTF-8 .json file: an array of row objects keyed by Google Ads API field names (flat like "metrics.costMicros" or nested, camelCase or snake_case), or the raw search / searchStream response. Save a query that returned nothing as [].',
   'Call ads_import once per file with that query\'s import arguments plus workspace_id, request_id and source_path. Pass the snapshot_id the first import returns with every later one, so all answers share one snapshot.',
-  'Call ads_analyze with that snapshot_id. A check whose answer was not imported answers unknown; name it in the report.',
+  forOverviewOnly(recipeIds)
+    ? 'Call ads_overview with that snapshot_id. A part whose answer was not imported is left out of the page.'
+    : 'Call ads_analyze with that snapshot_id. A check whose answer was not imported answers unknown; name it in the report.',
 ];
 
 /** The AI Max queries return one row per page or search and are large; the review reads them only for campaigns with AI Max on. */
@@ -50,11 +56,13 @@ export function handleCollectQueries(ctx: AppContext, input: AdsCollectInput): R
   return okEnvelope({
     workspace_id: ws.workspaceId,
     request_id: input.request_id,
-    summary: `Nothing was collected. ${queries.length} query(ies) for customer ${input.scope.customer_id}, ${window.start} to ${window.end}, to run with another tool that reads the account; import each answer with ads_import, then review the snapshot with ads_analyze.`,
-    data: { scope: input.scope, window, queries, steps: STEPS },
+    summary: `Nothing was collected. ${queries.length} query(ies) for customer ${input.scope.customer_id}, ${window.start} to ${window.end}, to run with another tool that reads the account; import each answer with ads_import, then ${forOverviewOnly(input.recipe_ids) ? 'draw the snapshot with ads_overview' : 'review the snapshot with ads_analyze'}.`,
+    data: { scope: input.scope, window, queries, steps: stepsFor(input.recipe_ids) },
     next_actions: [
       { action: 'ads_import(kind=ads_export, mapping.recipe_id, manifest, snapshot_id)', reason: 'File each saved answer under its query, all in one snapshot.' },
-      { action: 'ads_analyze(snapshot_id)', reason: 'Run the review on the imported answers.' },
+      forOverviewOnly(input.recipe_ids)
+        ? { action: 'ads_overview(snapshot_id, language)', reason: 'Draw the overview from the imported answers.' }
+        : { action: 'ads_analyze(snapshot_id)', reason: 'Run the review on the imported answers.' },
     ],
   });
 }

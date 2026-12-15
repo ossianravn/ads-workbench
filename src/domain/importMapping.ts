@@ -29,6 +29,11 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   conversion_action_daily: ['campaign.id', 'segments.date', 'segments.conversion_action', 'metrics.conversions'],
   campaign_conversion_goals: ['campaign.id', 'campaign_conversion_goal.category', 'campaign_conversion_goal.origin', 'campaign_conversion_goal.biddable'],
   conversion_actions: ['conversion_action.resource_name', 'conversion_action.category', 'conversion_action.origin', 'conversion_action.primary_for_goal'],
+  overview_campaigns: ['campaign.id', 'campaign.name', 'campaign.advertising_channel_type', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  overview_campaigns_before: ['campaign.id', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  // Without campaign.id these two cover the whole account, which is what an overview of everything reads.
+  overview_daily: ['segments.date', 'metrics.cost_micros', 'metrics.conversions'],
+  overview_conversions: ['segments.conversion_action_name', 'metrics.conversions', 'metrics.all_conversions'],
 };
 
 const API_NAME_FIELDS = ['segments.conversion_lag_bucket'];
