@@ -4,7 +4,7 @@ A control answers `unknown` and names the missing recipe when a recipe it needs 
 
 | Control | Recipes it needs | What it judges |
 |---|---|---|
-| `MEAS-01` | `conversion_configuration` and `conversion_actions`, and for campaigns on a custom goal `custom_conversion_goals` | Secondary conversion actions that count toward bidding through a campaign's custom goal, and for campaigns on the account's goals which primary actions bidding counts. Without `conversion_actions` it answers `unknown` |
+| `MEAS-01` | `conversion_configuration`, `conversion_actions` and `campaign_conversion_goals`, and for campaigns on a custom goal `custom_conversion_goals` | Which conversion actions bidding counts in each enabled Search campaign. Fails when a secondary action counts through a custom goal, or when no enabled primary action belongs to a goal the campaign bids on. A pass can still rest on one action with few conversions: read the names it lists together with `BID-01`. Without the goal data it answers `unknown` |
 | `MEAS-02` | `recent_changes` | Conversion-action edits inside the window, to tell tracking changes from demand changes. Google's API change history has no such events, so it fails only on an imported change history and otherwise answers `unknown`: ask the user to check in Google Ads |
 | `MEAS-03` | `conversion_lag` | Conversion delay: whether the recent days are still filling in |
 | `INT-01` | `search_terms`, `campaign_daily` | Search terms that match demand the profile excludes, totalled per term, plus spend not visible as search terms |

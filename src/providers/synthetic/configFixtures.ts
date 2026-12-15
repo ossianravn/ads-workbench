@@ -117,11 +117,12 @@ export function buildSyntheticConfigDatasets() {
         },
       },
     ],
-    // Three separate reads, as on the real API: the campaign's goal setting, the custom goals, the conversion actions.
+    // Four separate reads, as on the real API: the campaign's goal setting, the goals it bids on, the custom goals, the conversion actions.
     conversionConfig: [
       { campaign: { id: cSearch }, conversionGoalCampaignConfig: { goalConfigLevel: 'CAMPAIGN', customConversionGoal: `customers/${cust}/customConversionGoals/901` } },
       { campaign: { id: cAiMax }, conversionGoalCampaignConfig: { goalConfigLevel: 'CUSTOMER' } },
     ],
+    campaignConversionGoals: [cSearch, cAiMax].map((id) => ({ campaign: { id }, campaignConversionGoal: { category: 'QUALIFIED_LEAD', origin: 'WEBSITE', biddable: true } })),
     customConversionGoals: [
       {
         customConversionGoal: {

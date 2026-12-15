@@ -8,7 +8,7 @@ description: Diagnose a specific Google Ads performance shift, CPA/CPL rise, con
 ## Workflow
 
 1. Translate the user's question into a testable comparison with matching goals, date bases (`interaction` vs `conversion`), currency, and windows. If the user asks about today, preserve incomplete-day status.
-2. Collect only the prerequisite recipes needed to distinguish competing causes via `ads_collect` (typically `campaign_daily`, `conversion_configuration`, `conversion_action_daily`, `conversion_lag`, `search_terms`, `delivery_mix`, `search_delivery_constraints`, `recent_changes`). Without a Google Ads connection, use `freshness: "queries_only"` and import the answers another tool gives, as the `ads_collect` answer describes.
+2. Collect only the prerequisite recipes needed to distinguish competing causes via `ads_collect` (typically `campaign_daily`, `conversion_configuration`, `campaign_conversion_goals`, `conversion_actions`, `conversion_action_daily`, `conversion_lag`, `search_terms`, `delivery_mix`, `search_delivery_constraints`, `recent_changes`). Without a Google Ads connection, use `freshness: "queries_only"` and import the answers another tool gives, as the `ads_collect` answer describes.
 3. Run `ads_analyze` with `mode: "diagnose"` (or `mode: "tracking"` for measurement/tracking investigations).
 4. Inspect segment shifts and query mix via `ads_query`. Check `ads_journal` (`action: "list"`) for business-side changes in lead quality, close rate, or cohort maturity.
 5. Construct an explicit competing-hypotheses table covering:

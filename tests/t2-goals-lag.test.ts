@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import type { AnalysisResult } from '../src/contracts/analysis.ts';
 import type { AccountProfileBody } from '../src/contracts/profile.ts';
@@ -15,7 +17,7 @@ test('T2: Goal/lag diagnosis separates custom-goal mismatch, conversion lag, tra
       windows: [{ start: '2026-11-01', end: '2026-11-28', date_basis: 'interaction' }],
       recipe_ids: [
         'campaign_configuration',
-        'conversion_configuration', 'custom_conversion_goals', 'conversion_actions',
+        'conversion_configuration', 'campaign_conversion_goals', 'custom_conversion_goals', 'conversion_actions',
         'conversion_lag',
         'campaign_daily',
         'search_terms',
@@ -141,6 +143,44 @@ test('T2: Goal/lag diagnosis separates custom-goal mismatch, conversion lag, tra
     const meas01After = (ana2.data as AnalysisResult).rule_results[0]!;
     assert.equal(meas01After.outcome, 'pass');
     assert.equal(meas01After.exception_id, 'exc_pdf_goal');
+  } finally {
+    h.cleanup();
+  }
+});
+
+// A campaign on the account's goals bids on some of them only. The review once passed this and
+// named every primary action in the account as counted.
+test('T2b: A primary action counts only when the campaign bids on its goal', async () => {
+  const h = await createDemoHarness();
+  try {
+    const action = (id: string, name: string, category: string, origin: string) => ({ conversionAction: { resourceName: `customers/9001002003/conversionActions/${id}`, name, category, origin, primaryForGoal: true, status: 'ENABLED' } });
+    const form = action('1', 'Booking form', 'DEFAULT', 'WEBSITE');
+    const directions = action('2', 'Map directions', 'GET_DIRECTIONS', 'GOOGLE_HOSTED');
+    const review = async (run: string, answers: Record<string, unknown[]>) => {
+      let snapshotId: string | undefined;
+      for (const [recipeId, rows] of Object.entries(answers)) {
+        const file = join(h.rootDir, `${run}-${recipeId}.json`);
+        writeFileSync(file, JSON.stringify(rows), 'utf8');
+        const imported = await dispatchTool(h.ctx, 'ads_import', { workspace_id: h.workspaceId, request_id: `${run}_${recipeId}`, kind: 'ads_export', source_path: file, scope: DEMO_SCOPE, mapping: { recipe_id: recipeId }, ...(snapshotId ? { snapshot_id: snapshotId } : {}) });
+        assert.equal(imported.status, 'completed', imported.summary);
+        snapshotId = (imported.data as { snapshot_id: string }).snapshot_id;
+      }
+      const ana = await dispatchTool(h.ctx, 'ads_analyze', { workspace_id: h.workspaceId, request_id: `${run}_analyze`, snapshot_id: snapshotId, profile_ref: { id: h.profileId, revision: h.profileRevision }, goal_id: 'goal_qualified_b2b', question: 'What does bidding count?', mode: 'audit', rule_ids: ['MEAS-01'] });
+      return (ana.data as AnalysisResult).rule_results[0]!;
+    };
+    const config = [{ campaign: { id: '7' }, conversionGoalCampaignConfig: { goalConfigLevel: 'CUSTOMER' } }];
+    const bidsOnForms = [{ campaign: { id: '7' }, campaignConversionGoal: { category: 'DEFAULT', origin: 'WEBSITE', biddable: true } }];
+
+    const both = await review('both', { conversion_configuration: config, campaign_conversion_goals: bidsOnForms, conversion_actions: [form, directions] });
+    assert.equal(both.outcome, 'pass');
+    assert.match(both.reason, /counts only: Booking form\. .*not counted.*: Map directions\./);
+
+    const none = await review('none', { conversion_configuration: config, campaign_conversion_goals: bidsOnForms, conversion_actions: [directions] });
+    assert.equal(none.outcome, 'fail', 'The only primary action sits in a goal the campaign does not bid on');
+
+    const unread = await review('unread', { conversion_configuration: config, conversion_actions: [form, directions] });
+    assert.equal(unread.outcome, 'unknown', 'Without the goals the campaign bids on, the check must not pass');
+    assert.deepEqual(unread.missing_prerequisites, ['campaign_conversion_goals']);
   } finally {
     h.cleanup();
   }

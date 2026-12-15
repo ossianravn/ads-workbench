@@ -17,6 +17,7 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   schedule_configuration: '1.0.0',
   ad_group_keyword_configuration: '1.1.0',
   conversion_configuration: '1.1.0',
+  campaign_conversion_goals: '1.0.0',
   custom_conversion_goals: '1.0.0',
   conversion_actions: '1.0.0',
   negative_configuration: '1.0.0',
@@ -40,7 +41,7 @@ export const RECIPE_VERSIONS: Record<string, string> = {
 };
 
 export const RULE_VERSIONS: Record<string, string> = {
-  'MEAS-01': '1.2.0',
+  'MEAS-01': '1.3.0',
   'MEAS-02': '1.1.0',
   'MEAS-03': '1.0.0',
   'INT-01': '1.1.0',

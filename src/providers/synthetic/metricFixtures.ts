@@ -9,6 +9,7 @@ export interface SyntheticDatasetSet {
   campaigns: Record<string, unknown>[];
   adGroupsAndKeywords: Record<string, unknown>[];
   conversionConfig: Record<string, unknown>[];
+  campaignConversionGoals: Record<string, unknown>[];
   customConversionGoals: Record<string, unknown>[];
   conversionActions: Record<string, unknown>[];
   negatives: Record<string, unknown>[];

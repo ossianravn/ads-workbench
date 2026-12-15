@@ -21,7 +21,7 @@ export const DEMO_RECIPE_IDS = [
   'targeting_configuration',
   'schedule_configuration',
   'ad_group_keyword_configuration',
-  'conversion_configuration', 'custom_conversion_goals', 'conversion_actions',
+  'conversion_configuration', 'campaign_conversion_goals', 'custom_conversion_goals', 'conversion_actions',
   'negative_configuration',
   'creative_configuration',
   'recommendation_subscriptions',

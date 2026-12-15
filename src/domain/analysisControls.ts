@@ -60,13 +60,13 @@ export function evaluateSearchControls(input: ControlEvaluationInput): ControlEv
   // MEAS-01: Goal hierarchy & custom-goal membership
   if (want('MEAS-01')) {
     const convCfg = usable('conversion_configuration') ?? [];
-    const goalPrereqs = ['conversion_configuration', 'custom_conversion_goals', 'conversion_actions'];
+    const goalPrereqs = ['conversion_configuration', 'campaign_conversion_goals', 'custom_conversion_goals', 'conversion_actions'];
     const meas01 = { rule_id: 'MEAS-01', rule_version: RULE_VERSIONS['MEAS-01']!, kind: 'technical_diagnostic' as const, prerequisites: goalPrereqs, evidence_refs: goalPrereqs.filter((p) => ds[p]).flatMap(refOf) };
     if (convCfg.length === 0) {
       missing.push('conversion_configuration');
       rules.push({ ...meas01, outcome: 'unknown', missing_prerequisites: ['conversion_configuration'], reason: ds.conversion_configuration?.error_summary ?? 'No campaign goal settings were collected.', next_observation: 'Collect conversion_configuration.', evidence_refs: [] });
     } else {
-      const verdict = checkGoalMembership({ config: convCfg, goals: usable('custom_conversion_goals'), actions: usable('conversion_actions') });
+      const verdict = checkGoalMembership({ config: convCfg, campaigns: campRows, campaignGoals: usable('campaign_conversion_goals'), goals: usable('custom_conversion_goals'), actions: usable('conversion_actions') });
       const exc = findException('MEAS-01');
       missing.push(...verdict.missing);
       if (verdict.outcome !== 'fail' && !exc) {

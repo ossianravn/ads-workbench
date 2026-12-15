@@ -19,6 +19,7 @@ export function routeSyntheticQuery(
   if (query.includes('FROM ad_group_ad')) return datasets.creatives;
   if (query.includes('FROM ad_group_criterion') || query.includes('FROM ad_group')) return datasets.adGroupsAndKeywords;
   if (query.includes('FROM conversion_goal_campaign_config')) return datasets.conversionConfig;
+  if (query.includes('FROM campaign_conversion_goal')) return datasets.campaignConversionGoals;
   if (query.includes('FROM custom_conversion_goal')) return datasets.customConversionGoals;
   if (query.includes('FROM conversion_action')) return datasets.conversionActions;
   if (query.includes('FROM campaign_criterion') && query.includes('AD_SCHEDULE')) return datasets.schedules;

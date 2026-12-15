@@ -24,6 +24,9 @@ export function resultMovingKinds(resourceType: string, changedFields: string): 
 /** A status column that is missing (an import without it) counts as enabled. */
 export const isOn = (status: unknown): boolean => status === undefined || status === null || status === 'ENABLED';
 
+/** A yes/no field. An imported CSV holds it as text. */
+export const isTrue = (v: unknown): boolean => v === true || str(v).toLowerCase() === 'true';
+
 /** Joins the first few items and says how many were left out. */
 export const list = (items: string[], max = 3): string =>
   items.length <= max ? items.join('; ') : `${items.slice(0, max).join('; ')}; and ${items.length - max} more`;

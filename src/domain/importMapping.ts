@@ -27,6 +27,8 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   campaign_daily: ['campaign.id', 'segments.date', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   conversion_lag: ['campaign.id', 'segments.conversion_lag_bucket', 'metrics.conversions'],
   conversion_action_daily: ['campaign.id', 'segments.date', 'segments.conversion_action', 'metrics.conversions'],
+  campaign_conversion_goals: ['campaign.id', 'campaign_conversion_goal.category', 'campaign_conversion_goal.origin', 'campaign_conversion_goal.biddable'],
+  conversion_actions: ['conversion_action.resource_name', 'conversion_action.category', 'conversion_action.origin', 'conversion_action.primary_for_goal'],
 };
 
 const API_NAME_FIELDS = ['segments.conversion_lag_bucket'];

@@ -1,8 +1,8 @@
 import { microsToMajor } from './decimal.ts';
-import { isOn, list, num, str, type Row } from './controlMath.ts';
+import { isOn, isTrue, list, num, str, type Row } from './controlMath.ts';
 
 export interface Verdict {
-  outcome: 'pass' | 'fail' | 'unknown';
+  outcome: 'pass' | 'fail' | 'unknown' | 'not_applicable';
   reason: string;
   next?: string;
   /** Datasets the verdict needed and did not have. */
@@ -14,40 +14,80 @@ export interface Verdict {
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : str(v).split(',').map((s) => s.trim())).filter(Boolean);
 
 /**
- * MEAS-01. A campaign that bids on a custom goal counts every action in that goal, whether the
- * action is primary or secondary. Google returns the three parts separately: the campaign's goal
- * setting, the custom goals with their actions, and the actions themselves.
+ * MEAS-01. Which conversion actions bidding counts, per enabled Search campaign. On a custom goal:
+ * every action in that goal, primary or secondary. Otherwise: the primary actions whose goal
+ * (category and origin) the campaign bids on. A primary action in another goal does not count.
  */
-export function checkGoalMembership(data: { config: Row[]; goals: Row[] | null; actions: Row[] | null }): Verdict {
+export function checkGoalMembership(data: { config: Row[]; campaigns: Row[]; campaignGoals: Row[] | null; goals: Row[] | null; actions: Row[] | null }): Verdict {
+  const known = new Map(data.campaigns.map((c) => [str(c['campaign.id']), c]));
+  const label = (r: Row) => `'${str(known.get(str(r['campaign.id']))?.['campaign.name']) || str(r['campaign.id'])}'`;
+  const config = data.config.filter((r) => {
+    const campaign = known.get(str(r['campaign.id']));
+    return !campaign || (['', 'SEARCH'].includes(str(campaign['campaign.advertising_channel_type'])) && isOn(campaign['campaign.status']));
+  });
+  if (config.length === 0) return { outcome: 'not_applicable', reason: 'No enabled Search campaign in scope.', missing: [], names: [] };
+
+  const customGoalOf = (r: Row) => str(r['conversion_goal_campaign_config.custom_conversion_goal']);
+  const onCustom = config.filter((r) => customGoalOf(r) !== '');
+  const onStandard = config.filter((r) => customGoalOf(r) === '');
   const enabled = (data.actions ?? []).filter((a) => isOn(a['conversion_action.status']));
-  const onCustom = data.config.filter((r) => str(r['conversion_goal_campaign_config.custom_conversion_goal']) !== '');
-  if (onCustom.length === 0) {
-    const base = `None of the ${data.config.length} campaign(s) bids on a custom goal; they use the account's goals.`;
-    if (!data.actions) return { outcome: 'unknown', reason: `${base} The conversion actions were not collected, so which actions bidding counts is not known.`, next: 'Collect conversion_actions.', missing: ['conversion_actions'], names: [] };
-    const primary = enabled.filter((a) => a['conversion_action.primary_for_goal'] === true).map((a) => str(a['conversion_action.name']));
-    if (primary.length === 0) return { outcome: 'fail', reason: `${base} No enabled conversion action is primary, so bidding has nothing to count.`, missing: [], names: [] };
-    return { outcome: 'pass', reason: `${base} Bidding counts the account's ${primary.length} primary conversion action(s): ${list(primary, 10)}.`, missing: [], names: [] };
-  }
-  const missing = [...(data.goals ? [] : ['custom_conversion_goals']), ...(data.actions ? [] : ['conversion_actions'])];
-  if (missing.length > 0) {
-    return { outcome: 'unknown', reason: `${onCustom.length} campaign(s) bid on a custom goal, but the goal's conversion actions were not collected.`, next: `Collect ${missing.join(' and ')}.`, missing, names: [] };
-  }
-  const actionByName = new Map(enabled.map((a) => [str(a['conversion_action.resource_name']), a]));
+  const primary = enabled.filter((a) => isTrue(a['conversion_action.primary_for_goal']));
+  const nameOf = (a: Row) => str(a['conversion_action.name']) || str(a['conversion_action.resource_name']);
+
+  const missing = [
+    ...(onCustom.length > 0 && !data.goals ? ['custom_conversion_goals'] : []),
+    ...(data.actions ? [] : ['conversion_actions']),
+    ...(onStandard.length > 0 && !data.campaignGoals && !(data.actions && primary.length === 0) ? ['campaign_conversion_goals'] : []),
+  ];
+  const problems: string[] = [];
+  const unclear: string[] = [];
+  const counted: string[] = [];
   const secondary = new Set<string>();
-  const unresolved = new Set<string>();
-  for (const row of onCustom) {
-    const goalName = str(row['conversion_goal_campaign_config.custom_conversion_goal']);
-    const goal = data.goals!.find((g) => str(g['custom_conversion_goal.resource_name']) === goalName);
-    if (!goal) { unresolved.add(goalName); continue; }
-    for (const member of asList(goal['custom_conversion_goal.conversion_actions'])) {
-      const action = actionByName.get(member);
-      if (action && action['conversion_action.primary_for_goal'] === false) secondary.add(str(action['conversion_action.name']) || member);
+
+  if (onCustom.length > 0 && data.goals && data.actions) {
+    const actionByName = new Map(enabled.map((a) => [str(a['conversion_action.resource_name']), a]));
+    const unresolved = new Set<string>();
+    for (const row of onCustom) {
+      const goal = data.goals.find((g) => str(g['custom_conversion_goal.resource_name']) === customGoalOf(row));
+      if (!goal) { unresolved.add(label(row)); continue; }
+      for (const member of asList(goal['custom_conversion_goal.conversion_actions'])) {
+        const action = actionByName.get(member);
+        if (action && str(action['conversion_action.primary_for_goal']).toLowerCase() === 'false') secondary.add(nameOf(action));
+      }
     }
+    if (secondary.size > 0) problems.push(`Secondary conversion action(s) count toward bidding through a campaign's custom goal: ${[...secondary].join(', ')}.`);
+    else if (unresolved.size === 0) counted.push(`${onCustom.length} campaign(s) bid on a custom goal, and every action in it is a primary action.`);
+    if (unresolved.size > 0) unclear.push(`${list([...unresolved])} bid(s) on a custom goal that is not among the goals collected.`);
   }
-  const names = [...secondary];
-  if (names.length > 0) return { outcome: 'fail', reason: `Secondary conversion action(s) count toward bidding through a campaign's custom goal: ${names.join(', ')}.`, missing: [], names };
-  if (unresolved.size === onCustom.length) return { outcome: 'unknown', reason: `${onCustom.length} campaign(s) bid on a custom goal that is not among the goals collected.`, next: 'Check the custom goal in Google Ads.', missing: [], names: [] };
-  return { outcome: 'pass', reason: `${onCustom.length} campaign(s) bid on a custom goal, and every action in it is a primary action.`, missing: [], names: [] };
+
+  if (onStandard.length > 0 && data.actions && primary.length === 0) {
+    problems.push(`No enabled conversion action is primary, so bidding has nothing to count in ${onStandard.length} campaign(s).`);
+  } else if (onStandard.length > 0 && data.actions && data.campaignGoals) {
+    const bidsOn = new Set(data.campaignGoals.filter((g) => isTrue(g['campaign_conversion_goal.biddable'])).map((g) => `${str(g['campaign.id'])}/${str(g['campaign_conversion_goal.category'])}/${str(g['campaign_conversion_goal.origin'])}`));
+    const campaignsByActions = new Map<string, number>();
+    const idle: string[] = [];
+    const used = new Set<Row>();
+    for (const row of onStandard) {
+      const actions = primary.filter((a) => bidsOn.has(`${str(row['campaign.id'])}/${str(a['conversion_action.category'])}/${str(a['conversion_action.origin'])}`));
+      if (actions.length === 0) { idle.push(label(row)); continue; }
+      actions.forEach((a) => used.add(a));
+      const names = list(actions.map(nameOf), 10);
+      campaignsByActions.set(names, (campaignsByActions.get(names) ?? 0) + 1);
+    }
+    if (idle.length > 0) problems.push(`Bidding has nothing to count in ${list(idle)}: no enabled primary conversion action belongs to a goal the campaign bids on.`);
+    const groups = [...campaignsByActions].sort((a, b) => b[1] - a[1]);
+    counted.push(...groups.slice(0, 3).map(([names, n]) => `In ${n} campaign(s), bidding counts only: ${names}.`));
+    if (groups.length > 3) counted.push(`${groups.slice(3).reduce((sum, [, n]) => sum + n, 0)} more campaign(s) count other combinations.`);
+    const unused = primary.filter((a) => !used.has(a)).map(nameOf);
+    if (unused.length > 0) counted.push(`Primary, but not counted because none of these campaigns bids on their goal: ${list(unused, 10)}.`);
+  }
+
+  if (problems.length > 0) return { outcome: 'fail', reason: [...problems, ...unclear, ...counted].join(' '), missing, names: [...secondary] };
+  if (missing.length > 0) {
+    return { outcome: 'unknown', reason: ['Which conversion actions bidding counts is not known for every campaign, because part of the goal data was not collected.', ...unclear, ...counted].join(' '), next: `Collect ${missing.join(' and ')}.`, missing, names: [] };
+  }
+  if (unclear.length > 0) return { outcome: 'unknown', reason: [...unclear, ...counted].join(' '), next: 'Check the custom goal in Google Ads.', missing, names: [] };
+  return { outcome: 'pass', reason: counted.join(' '), missing, names: [] };
 }
 
 /** The page a URL leads to, without tracking parameters: host and path. */

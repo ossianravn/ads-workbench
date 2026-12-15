@@ -150,9 +150,26 @@ export const CONFIG_RECIPES: Record<string, RecipeDefinition> = {
     reconciliation_parent: null,
     requires_date_window: false,
     imposed_limit: null,
-    // Google rejects conversion_action fields in this query, so the goals and the actions are read by the two recipes below.
+    // Google rejects conversion_action fields in this query, so the goals and the actions are read by the three recipes below.
     compileQuery: ({ campaignIds }) =>
       `SELECT campaign.id, conversion_goal_campaign_config.goal_config_level, conversion_goal_campaign_config.custom_conversion_goal FROM conversion_goal_campaign_config WHERE campaign.status != 'REMOVED'${campaignFilter(campaignIds)}`,
+  },
+  campaign_conversion_goals: {
+    recipe_id: 'campaign_conversion_goals',
+    version: RECIPE_VERSIONS.campaign_conversion_goals!,
+    api_major: GOOGLE_ADS_API_VERSION,
+    category: 'config',
+    resource: 'campaign_conversion_goal',
+    dimensions: ['campaign.id', 'campaign_conversion_goal.category', 'campaign_conversion_goal.origin', 'campaign_conversion_goal.biddable'],
+    metrics: [],
+    grain_keys: ['campaign.id', 'campaign_conversion_goal.category', 'campaign_conversion_goal.origin'],
+    date_basis: null,
+    reconciliation_parent: null,
+    requires_date_window: false,
+    imposed_limit: null,
+    // Only the goals a campaign bids on. Google returns them for campaigns on the account's goals too.
+    compileQuery: ({ campaignIds }) =>
+      `SELECT campaign.id, campaign_conversion_goal.category, campaign_conversion_goal.origin, campaign_conversion_goal.biddable FROM campaign_conversion_goal WHERE campaign_conversion_goal.biddable = TRUE AND campaign.status != 'REMOVED'${campaignFilter(campaignIds)}`,
   },
   custom_conversion_goals: {
     recipe_id: 'custom_conversion_goals',

@@ -38,7 +38,7 @@ When a workspace is opened for an account, the agent interviews the user once to
 A review compares complete account data with the business profile before it proposes anything.
 
 - **Every page of search terms, and the spend Google does not itemise.** Search-term reports are paged past Google's 10,000-row boundary. Visible search-term cost is reconciled against campaign totals, and the difference (`500 DKK` in the example) is reported on its own line.
-- **Conversion goals at campaign level.** Both account-level primary actions and campaign custom conversion goals are inspected. This catches secondary actions such as `PDF Brochure Download` left in the bidding goal beside `Kvalificeret B2B Forespørgsel` ("qualified B2B enquiry").
+- **Conversion goals at campaign level.** The review names the conversion actions each campaign's bidding really counts. A primary action counts only when the campaign bids on its goal, so "primary" in the account is not enough. On a custom goal, every action in it counts. This catches secondary actions such as `PDF Brochure Download` left in the bidding goal beside `Kvalificeret B2B Forespørgsel` ("qualified B2B enquiry").
 - **Conversion delay.** The review measures how many conversions arrive more than two days after the click (`62.5%` in the example) and marks recent days as immature.
 - **Searches that do not fit the business.** Search terms are matched against the demand the profile excludes, such as `gratis rådgivning skat` ("free tax advice", `2,400 DKK`, `0` conversions).
 - **AI Max kept apart.** Google's AI Max combination view is kept separate from the standard search-term totals, so clicks and spend are not counted twice.
@@ -50,7 +50,7 @@ Each control returns `pass`, `fail`, `unknown` or `not_applicable`, with its evi
 
 | Control | Fails when |
 | --- | --- |
-| `MEAS-01` | A secondary conversion action counts toward bidding through a campaign's custom goal, or no enabled conversion action is primary. Answers `unknown` when the conversion actions were not collected |
+| `MEAS-01` | A secondary conversion action counts toward bidding through a campaign's custom goal, or an enabled Search campaign bids on no goal that holds an enabled primary action. Answers `unknown` when the conversion actions or the goals the campaign bids on were not collected |
 | `MEAS-02` | An imported change history shows a conversion action edited during the period. Google's API does not report such edits, so on API data it answers `unknown` |
 | `MEAS-03` | Many conversions arrive more than two days after the click, so recent days are incomplete |
 | `INT-01` | Search terms match demand the business profile excludes |
@@ -285,12 +285,12 @@ The health check (`ads_doctor`, or `doctor` in the CLI) reports what is ready fo
 
 The record is in [`compatibility-receipt.json`](compatibility-receipt.json).
 
-- **Verified locally on Node 24:** type check, the builds for all three hosts and the Codex marketplace catalog, manifest validation (`claude plugin validate`, `agy plugin validate --strict`, Agent Plugins 1.0.0 schemas), and 8 automated end-to-end tests. The tests cover the example review, imports, Editor files, mocked execution with timeout handling, and reopening a workspace in another host. In Codex, adding the marketplace and the plugin registers the MCP server.
-- **Tried on a real account (2026-12-14, read-only):** Google accepts all 25 queries a review sends. The full review ran on one live Search campaign, with the data read through a separate read-only connector and imported. A program made the tool calls; no assistant chose them.
+- **Verified locally on Node 24:** type check, the builds for all three hosts and the Codex marketplace catalog, manifest validation (`claude plugin validate`, `agy plugin validate --strict`, Agent Plugins 1.0.0 schemas), and 9 automated end-to-end tests. The tests cover the example review, imports, Editor files, mocked execution with timeout handling, and reopening a workspace in another host. In Codex, adding the marketplace and the plugin registers the MCP server.
+- **Tried on a real account (2026-12-14, read-only):** Google accepts all 26 queries a review sends (the newest, `campaign_conversion_goals`, was tried on 2026-12-15). The full review ran on one live Search campaign, with the data read through a separate read-only connector and imported. A program made the tool calls; no assistant chose them.
 - **Imports, on the same rows:** written out as a report CSV, a saved API response and a JSON array, the rows gave the same results.
 - **Only run on the example so far:** the custom-goal part of `MEAS-01` and the page check in `AI-01`.
 - **What Google's API allows, and how the review handles it:**
-  - Campaign goal settings, custom goals and conversion actions are three reads (`conversion_configuration`, `custom_conversion_goals`, `conversion_actions`), because Google rejects them in one.
+  - Campaign goal settings, the goals a campaign bids on, custom goals and conversion actions are four reads (`conversion_configuration`, `campaign_conversion_goals`, `custom_conversion_goals`, `conversion_actions`), because Google rejects them in one.
   - `ai_max_expanded_urls` cannot filter on the AI Max setting, so the review picks out the AI Max campaigns' rows itself. It returns one row per click identifier, so it is large on a busy account.
   - `ai_max_expansion_assets` names one campaign with `=`, because Google rejects a list of campaigns in that query. With several campaigns in scope it reads every Search campaign in the account.
   - The change history returns at most 10,000 changes per query. The review reads only the reviewed campaigns, newest first, and leaves out campaign targeting changes (locations, schedules, campaign negatives, IP exclusions), which a tool that updates them automatically can write by the thousand.
