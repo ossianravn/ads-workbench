@@ -131,6 +131,18 @@ The assistant loads the example company, reviews its account and walks you throu
 
 If the assistant cannot start Ads Workbench, the usual cause is an older Node.js. [Setup and reference](docs/setup-and-reference.md#if-the-assistant-cannot-start-ads-workbench) explains the fix.
 
+### Get the latest version
+
+In the `ads-workbench` folder:
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+Codex and Antigravity keep their own copy, so run the `codex plugin add` or `agy plugin install` line from step 2 again. Then start a new conversation.
+
 ## Use it on your own account
 
 There are three ways to bring in your own figures. All are described step by step in [Setup and reference](docs/setup-and-reference.md#use-your-own-account).
