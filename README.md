@@ -21,7 +21,7 @@ It is made for people responsible for Google Ads results, in a company or at an 
 
 It runs in three assistants: **Claude Code** from Anthropic, **Codex** from OpenAI and **Antigravity** from Google. These are the assistants that are installed on your own computer and can work with files and programs there. The chat versions in a web browser, such as ChatGPT or Gemini on the web, cannot run it.
 
-> **This is an early version.** It has been tried on one real campaign, by a program and not yet by an assistant in a chat. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
+> **This is an early version.** An assistant has reviewed one real campaign with it in a chat. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
 
 ## What you can ask
 
@@ -80,7 +80,7 @@ Version 0.1 is an early release.
 | The built-in example company | Works when automated tests run it from review to follow-up. |
 | The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex or Antigravity, so expect rough edges there. |
 | Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
-| Your account read through another tool | Works on one real campaign when a program makes the calls: the full review, from the answers a separate read-only connector gave. No assistant has yet run the steps on its own. |
+| Your account read through another tool | Works on one real campaign: an assistant in Claude Code ran the full review by itself through a separate read-only connector, and the data it collected matched a separate check. Nobody has yet tried it in Codex or Antigravity. |
 | A live connection to Google Ads | Built, but never run against a real account. Try it on an account where mistakes are cheap. |
 | Files for Google Ads Editor | Produced and checked by automated tests. Not yet imported into Editor itself. |
 | Campaign types | Search and AI Max. Performance Max, Shopping, Display and Video are listed in a review so their spend stays visible, but they are not analysed. |
