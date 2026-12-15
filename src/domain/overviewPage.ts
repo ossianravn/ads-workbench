@@ -44,12 +44,12 @@ const section = (title: string, body: string, note = ''): string => `<section><h
 interface Column {
   head: string;
   number?: boolean;
-  /** Hidden on a phone, where the table keeps only what is needed to compare. */
-  wide?: boolean;
+  /** Hidden when there is no room for every column: 'wide' from a small window down, 'result' on a phone. */
+  hide?: 'wide-only' | 'result';
 }
 
 function table(columns: Column[], rows: string[][]): string {
-  const cls = (c: Column) => [c.number && 'number', c.wide && 'wide-only'].filter(Boolean).join(' ');
+  const cls = (c: Column) => [c.number && 'number', c.hide].filter(Boolean).join(' ');
   const cell = (tag: 'th' | 'td', c: Column, html: string) => `<${tag}${cls(c) ? ` class="${cls(c)}"` : ''}${tag === 'th' ? ' scope="col"' : ''}>${html}</${tag}>`;
   return `<table><thead><tr>${columns.map((c) => cell('th', c, esc(c.head))).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((html, i) => cell('td', columns[i]!, html)).join('')}</tr>`).join('')}</tbody></table>`;
 }
@@ -83,11 +83,11 @@ function conversionsTable(facts: OverviewFacts, words: OverviewWords): string {
 
 function changesList(facts: OverviewFacts, words: OverviewWords): string {
   if (!facts.changes) return '';
-  const { t, count, day } = words;
+  const { t, day } = words;
   if (facts.changes.length === 0) return section(t.changes, `<p class="quiet">${esc(t.no_changes)}</p>`);
   const rows = facts.changes.slice(0, 12).map((c) => {
     const kind = t.kinds[c.kind] ?? c.kind.replaceAll('_', ' ');
-    return [esc(day(c.date)), `${esc(kind.charAt(0).toLocaleUpperCase(t.locale) + kind.slice(1))} <span class="quiet">${esc(`${count(c.count)} · ${t.changed_on(c.campaigns)}`)}</span>`, esc(t.clients[c.client] ?? c.client.toLowerCase().replaceAll('_', ' '))];
+    return [esc(day(c.date)), `${esc(kind.charAt(0).toLocaleUpperCase(t.locale) + kind.slice(1))} <span class="quiet">${esc(t.changed(c.count, c.campaigns))}</span>`, esc(t.clients[c.client] ?? c.client.toLowerCase().replaceAll('_', ' '))];
   });
   return section(t.changes, `<table class="log"><tbody>${rows.map((r) => `<tr>${r.map((html) => `<td>${html}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
 }
@@ -99,14 +99,14 @@ function campaignTable(facts: OverviewFacts, words: OverviewWords): string {
     t.all_campaigns,
     table(
       [
-        { head: t.campaign }, { head: t.type, wide: true }, { head: t.spend, number: true }, { head: t.conversions, number: true },
-        { head: t.expected, number: true, wide: true }, { head: t.cost_per_conversion, number: true, wide: true },
-        { head: t.lost_budget, number: true, wide: true }, { head: t.lost_rank, number: true, wide: true }, { head: t.result },
+        { head: t.campaign }, { head: t.type, hide: 'wide-only' }, { head: t.spend, number: true }, { head: t.conversions, number: true },
+        { head: t.expected, number: true, hide: 'wide-only' }, { head: t.cost_per_conversion, number: true, hide: 'wide-only' },
+        { head: t.lost_budget, number: true, hide: 'wide-only' }, { head: t.lost_rank, number: true, hide: 'wide-only' }, { head: t.result, hide: 'result' },
       ],
       facts.campaigns.map((c) => {
         const each = costPerConversion(c);
         return [
-          esc(c.name), esc(channel(c.channel)), esc(money(c.cost)), esc(count(c.conversions)),
+          `${esc(c.name)}<div class="under">${verdictMark(c, words)}</div>`, esc(channel(c.channel)), esc(money(c.cost)), esc(count(c.conversions)),
           c.expected === null ? '–' : esc(count(c.expected)), each === null ? '–' : esc(money(each)),
           esc(share(c.lost_to_budget)), esc(share(c.lost_to_rank)), verdictMark(c, words),
         ];

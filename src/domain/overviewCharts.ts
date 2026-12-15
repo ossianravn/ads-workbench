@@ -55,6 +55,16 @@ function frontmatter(config: Record<string, unknown>): string {
 const draw = (id: string, source: string, fontSize = 14): string =>
   render(source, { fontFamily: CHART_FONT, fontSize, idPrefix: `${id}-`, responsive: true, links: false, images: false }).svg;
 
+/** The renderer writes plain numbers. The page shows them the way the reader's language does. */
+const numbers = (svg: string, show: (n: number) => string): string => svg.replace(/>(\d+(?:\.\d+)?)<\/text>/g, (_, n: string) => `>${escapeHtml(show(Number(n)))}</text>`);
+
+/** A band thinner than its label runs through the words like a strike, so the page gives those labels a background. */
+function markThinBands(svg: string): string {
+  const nodes = [...svg.matchAll(/<rect class="pele-sankey-node" data-id="([^"]*)"[^>]* height="([\d.]+)"/g)];
+  const thin = new Set(nodes.filter((m) => Number(m[2]) < 16).map((m) => m[1]));
+  return svg.replace(/<g class="pele-label" data-id="([^"]*)">/g, (g, id: string) => (thin.has(id) ? g.replace('"pele-label"', '"pele-label thin"') : g));
+}
+
 /** The campaigns shown by name: the large ones, and any that stands out. */
 export function namedCampaigns(facts: OverviewFacts, max = NAMED): Set<string> {
   const standsOut = (c: OverviewCampaign) => c.verdict === 'dearer' || c.verdict === 'cheaper';
@@ -84,7 +94,7 @@ function flowSource(facts: OverviewFacts, words: OverviewWords, place: Place): s
   let n = 1;
   for (const campaigns of groups.values()) {
     const first = campaigns[0]!;
-    const name = named.has(first.id) || campaigns.length === 1 ? shorten(oneLine(first.name), phone ? 22 : 36) : t.others(campaigns.length);
+    const name = named.has(first.id) || campaigns.length === 1 ? shorten(oneLine(first.name), phone ? 28 : 36) : t.others(campaigns.length);
     const amount = words.money(campaigns.reduce((s, c) => s + c.cost, 0));
     const node = apart(phone ? name : `${name} · ${amount}`, n++);
     colors[node] = COLOR.quiet;
@@ -126,13 +136,14 @@ const series = (place: Place, name: string): string => (place === 'board' ? ` ${
 function sharesSource(bars: ShareBar[], words: OverviewWords, place: Place): string {
   const top = Math.ceil((Math.max(...bars.flatMap((b) => [b.spend, b.conversions]), 10) * 1.1) / 10) * 10;
   const config = { xyChart: { width: 900, height: 60 + bars.length * 52, chartOrientation: 'horizontal', showDataLabel: true, showDataLabelOutsideBar: true } };
-  return `${frontmatter(config)}xychart horizontal\n  x-axis [${bars.map((b) => label(shorten(b.name, 32))).join(', ')}]\n  y-axis "%" 0 --> ${top}\n  bar${series(place, words.t.share_spend)} [${bars.map((b) => points(b.spend)).join(', ')}]\n  bar${series(place, words.t.share_conversions)} [${bars.map((b) => points(b.conversions)).join(', ')}]\n`;
+  // The invisible mark keeps a campaign named "2026" from being taken for a figure.
+  return `${frontmatter(config)}xychart horizontal\n  x-axis [${bars.map((b) => label(apart(shorten(b.name, 32), 1))).join(', ')}]\n  y-axis ${place === 'board' ? '"%" ' : ''}0 --> ${top}\n  bar${series(place, words.t.share_spend)} [${bars.map((b) => points(b.spend)).join(', ')}]\n  bar${series(place, words.t.share_conversions)} [${bars.map((b) => points(b.conversions)).join(', ')}]\n`;
 }
 
 /** On a phone the names need the full width, so each campaign's bars sit under its name. */
-function shareList(bars: ShareBar[]): string {
+function shareList(bars: ShareBar[], words: OverviewWords): string {
   const top = Math.max(...bars.flatMap((b) => [b.spend, b.conversions]), 1);
-  const bar = (value: number, n: number) => `<span class="bar"><i class="s${n}" style="width:${((78 * value) / top).toFixed(1)}%"></i>${points(value)} %</span>`;
+  const bar = (value: number, n: number) => `<span class="bar"><i class="s${n}" style="width:${((78 * value) / top).toFixed(1)}%"></i>${escapeHtml(words.percent(value / 100))}</span>`;
   return `<ul class="shares">${bars.map((b) => `<li>${escapeHtml(b.name)}${bar(b.spend, 1)}${bar(b.conversions, 2)}</li>`).join('')}</ul>`;
 }
 
@@ -150,19 +161,20 @@ function byDaySource(facts: OverviewFacts, words: OverviewWords, field: 'cost' |
 export function overviewCharts(facts: OverviewFacts, words: OverviewWords): OverviewChart[] {
   const { t } = words;
   const charts: OverviewChart[] = [];
-  const chart = (id: OverviewChart['id'], title: string, legend: string[], source: (place: Place) => string, narrow?: string) => {
-    charts.push({ id, title, legend, mermaid: source('board'), wide: draw(`${id}-wide`, source('wide')), narrow: narrow ?? draw(`${id}-narrow`, source('phone'), 12) });
+  const chart = (id: OverviewChart['id'], title: string, legend: string[], source: (place: Place) => string, finish: (svg: string) => string, narrow?: string) => {
+    charts.push({ id, title, legend, mermaid: source('board'), wide: finish(draw(`${id}-wide`, source('wide'))), narrow: narrow ?? finish(draw(`${id}-narrow`, source('phone'), 12)) });
   };
-  if (facts.total.cost > 0) chart('flow', t.flow, [], (place) => flowSource(facts, words, place));
+  if (facts.total.cost > 0) chart('flow', t.flow, [], (place) => flowSource(facts, words, place), markThinBands);
   // One campaign always has all of both, so there is nothing to compare.
   if (facts.campaigns.length > 1 && facts.total.conversions > 0 && facts.total.cost > 0) {
     const bars = shareBars(facts, words);
-    chart('shares', t.shares, [t.share_spend, t.share_conversions], (place) => sharesSource(bars, words, place), shareList(bars));
+    chart('shares', t.shares, [t.share_spend, t.share_conversions], (place) => sharesSource(bars, words, place), (svg) => numbers(svg, (n) => words.percent(n / 100)), shareList(bars, words));
   }
   if (facts.daily && facts.daily.length > 1) {
     const legend = facts.daily[0]!.before ? [t.now, t.earlier] : [];
-    chart('spend_by_day', t.spend, legend, (place) => byDaySource(facts, words, 'cost', place));
-    chart('conversions_by_day', t.conversions, legend, (place) => byDaySource(facts, words, 'conversions', place));
+    const counts = (svg: string) => numbers(svg, words.count);
+    chart('spend_by_day', t.spend, legend, (place) => byDaySource(facts, words, 'cost', place), counts);
+    chart('conversions_by_day', t.conversions, legend, (place) => byDaySource(facts, words, 'conversions', place), counts);
   }
   return charts;
 }

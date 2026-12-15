@@ -42,7 +42,7 @@ const DA = {
   late: 'De seneste dages konverteringer kan stadig stige, fordi nogle først registreres flere dage efter klikket.',
   clients: { GOOGLE_ADS_SCRIPTS: 'Script', GOOGLE_ADS_WEB_CLIENT: 'Google Ads', GOOGLE_ADS_AUTOMATED_RULE: 'Automatisk regel', GOOGLE_ADS_API: 'API', GOOGLE_ADS_EDITOR: 'Google Ads Editor', GOOGLE_ADS_RECOMMENDATIONS: 'Anbefaling', GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: 'Automatisk anbefaling', GOOGLE_ADS_MOBILE_APP: 'Mobilapp' } as Record<string, string>,
   kinds: { budget: 'budget', bidding: 'budgivning', 'conversion setting': 'konverteringsindstilling', 'campaign status, network or location setting': 'status, netværk eller geografi', campaign: 'kampagne', ad_group: 'annoncegruppe', ad_group_ad: 'annonce', ad_group_criterion: 'søgeord', ad: 'annonce', asset: 'aktiv', campaign_asset: 'aktiv' } as Record<string, string>,
-  changed_on: (n: number) => (n === 1 ? '1 kampagne' : `${n} kampagner`),
+  changed: (n: number, campaigns: number) => `${n === 1 ? '1 ændring' : `${n} ændringer`} i ${campaigns === 1 ? '1 kampagne' : `${campaigns} kampagner`}`,
 };
 
 const EN: typeof DA = {
@@ -84,7 +84,7 @@ const EN: typeof DA = {
   late: 'Conversions for the last days can still rise, because some are recorded days after the click.',
   clients: { ...DA.clients, GOOGLE_ADS_AUTOMATED_RULE: 'Automated rule', GOOGLE_ADS_RECOMMENDATIONS: 'Recommendation', GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: 'Automatic recommendation', GOOGLE_ADS_MOBILE_APP: 'Mobile app' },
   kinds: { budget: 'budget', bidding: 'bidding', 'conversion setting': 'conversion setting', 'campaign status, network or location setting': 'status, network or location', campaign: 'campaign', ad_group: 'ad group', ad_group_ad: 'ad', ad_group_criterion: 'keyword', ad: 'ad', asset: 'asset', campaign_asset: 'asset' },
-  changed_on: (n) => (n === 1 ? '1 campaign' : `${n} campaigns`),
+  changed: (n, campaigns) => `${n === 1 ? '1 change' : `${n} changes`} in ${campaigns === 1 ? '1 campaign' : `${campaigns} campaigns`}`,
 };
 
 const CHANNELS: Record<string, string> = {
@@ -109,6 +109,7 @@ export function overviewWords(language: OverviewLanguage, currency: string): Ove
   const one = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 1 });
   const currencyFormat = new Intl.NumberFormat(t.locale, { style: 'currency', currency, maximumFractionDigits: 0 });
   const percent = new Intl.NumberFormat(t.locale, { style: 'percent', maximumFractionDigits: 0 });
+  const small = new Intl.NumberFormat(t.locale, { style: 'percent', maximumFractionDigits: 1 });
   const signed = new Intl.NumberFormat(t.locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' });
   const at = (date: string) => new Date(`${date}T00:00:00Z`);
   const dayMonth = new Intl.DateTimeFormat(t.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -118,8 +119,9 @@ export function overviewWords(language: OverviewLanguage, currency: string): Ove
     money: (amount) => currencyFormat.format(amount),
     // Google splits a conversion between campaigns, so small counts keep a decimal.
     count: (n) => (Math.abs(n) < 100 && !Number.isInteger(n) ? one : whole).format(n),
-    percent: (ratio) => percent.format(ratio),
-    change: (now, before) => (before ? (Math.round((now / before - 1) * 100) === 0 ? t.unchanged : signed.format(now / before - 1)) : null),
+    // Under 1% a decimal shows that it is not nothing.
+    percent: (ratio) => (ratio > 0 && ratio < 0.01 ? small : percent).format(ratio),
+    change: (now, before) => (before ? (Math.round((now / before - 1) * 100) === 0 ? t.unchanged : signed.format(now / before - 1).replace('-', '−')) : null),
     day: (date) => dayMonth.format(at(date)),
     period: (w) => `${dayMonth.format(at(w.start))} – ${full.format(at(w.end))}`,
     channel: (type) => CHANNELS[type] ?? type.toLowerCase().replaceAll('_', ' '),

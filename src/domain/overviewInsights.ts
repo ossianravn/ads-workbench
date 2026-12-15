@@ -37,12 +37,6 @@ export function overviewInsights(facts: OverviewFacts, words: OverviewWords, lan
         : `${money(total.cost)} brought ${count(total.conversions)} conversions`;
 
   const points: string[] = [];
-  const costNow = costPerConversion(total);
-  const costBefore = costPerConversion(before);
-  if (costNow && costBefore) {
-    points.push(da ? `En konvertering koster nu ${money(costNow)} mod ${money(costBefore)} i perioden før.` : `A conversion now costs ${money(costNow)}, against ${money(costBefore)} in the period before.`);
-  }
-
   const top = facts.campaigns.length > 1 ? movers(facts, 1)[0] : undefined;
   if (top) {
     const name = top.campaign.name;

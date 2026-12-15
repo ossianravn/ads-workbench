@@ -7,13 +7,14 @@ import type { AdsOverviewInput } from '../contracts/mcpOverview.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
 import { overviewCharts } from '../domain/overviewCharts.ts';
 import { overviewFacts } from '../domain/overviewFacts.ts';
-import { overviewInsights } from '../domain/overviewInsights.ts';
+import { costPerConversion, overviewInsights } from '../domain/overviewInsights.ts';
 import { overviewPage } from '../domain/overviewPage.ts';
 import { overviewWords } from '../domain/overviewText.ts';
 import { OVERVIEW_RECIPE_IDS } from '../domain/recipesOverview.ts';
 import type { AppContext } from './context.ts';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
+const cents = (n: number | null): number | null => (n === null ? null : round(n));
 
 /** Computes the overview of one snapshot, draws it as a page in the workspace and returns the figures behind it. */
 export async function handleOverview(ctx: AppContext, input: AdsOverviewInput): Promise<ResultEnvelope<unknown>> {
@@ -114,6 +115,7 @@ export async function handleOverview(ctx: AppContext, input: AdsOverviewInput): 
       window_before: facts.window_before,
       total: facts.total,
       before: facts.before,
+      cost_per_conversion: { now: cents(costPerConversion(facts.total)), before: cents(costPerConversion(facts.before)) },
       campaigns: facts.campaigns.map((c) => ({
         id: c.id, name: c.name, channel: c.channel, brand: c.brand, verdict: c.verdict, limits: c.limits,
         cost: round(c.cost), conversions: round(c.conversions), expected: c.expected === null ? null : round(c.expected),
