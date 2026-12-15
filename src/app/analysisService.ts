@@ -164,11 +164,16 @@ export async function handleAnalyze(ctx: AppContext, input: AdsAnalyzeInput): Pr
     campaign_type_inventory: controlOut.campaign_type_inventory,
   };
 
+  const tally = (['fail', 'pass', 'unknown', 'not_applicable'] as const)
+    .map((outcome) => ({ outcome, n: result.rule_results.filter((r) => r.outcome === outcome).length }))
+    .filter((t) => t.n > 0)
+    .map((t) => `${t.n} ${t.outcome}`)
+    .join(', ');
   const resp = okEnvelope({
     workspace_id: ws.workspaceId,
     request_id: input.request_id,
     status: controlOut.missing_prerequisites.length > 0 ? 'partial' : 'completed',
-    summary: `Analysis (${input.mode}) evaluated ${result.rule_results.length} control(s), produced ${result.calculations.length} calculation(s) and ${result.candidate_findings.length} candidate finding(s).`,
+    summary: `Analysis (${input.mode}) evaluated ${result.rule_results.length} control(s) (${tally}), produced ${result.calculations.length} calculation(s) and ${result.candidate_findings.length} candidate finding(s).`,
     source_modes: [snapRec.source_mode],
     data: result,
     refs: [

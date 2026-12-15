@@ -242,7 +242,7 @@ export function evaluateSearchControls(input: ControlEvaluationInput): ControlEv
     } else {
       const optOuts = kwRows.filter((r) => r['ad_group.ai_max_ad_group_setting.disable_search_term_matching'] === true);
       const combos = ds.ai_max_combinations?.rows ?? [];
-      const pages = checkExpandedPages({ aiMaxCampaignIds: aiMaxCamps.map((r) => String(r['campaign.id'])), landed: usable('ai_max_expanded_urls'), ads: usable('creative_configuration') ?? [], profilePages: input.profile.landing_pages.map((p) => p.url), currency: input.currency });
+      const pages = checkExpandedPages({ aiMaxCampaignIds: aiMaxCamps.map((r) => String(r['campaign.id'])), landed: usable('ai_max_expanded_urls'), combinations: usable('ai_max_combinations') ?? [], ads: usable('creative_configuration') ?? [], profilePages: input.profile.landing_pages.map((p) => p.url), currency: input.currency });
       missing.push(...pages.missing);
       rules.push({
         rule_id: 'AI-01',

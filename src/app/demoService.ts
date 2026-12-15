@@ -26,6 +26,7 @@ export const DEMO_RECIPE_IDS = [
   'creative_configuration',
   'recommendation_subscriptions',
   'campaign_daily',
+  'conversion_action_daily',
   'search_terms',
   'conversion_lag',
   'delivery_mix',

@@ -21,7 +21,7 @@ export async function handleWorkspace(
       const latestSnapshot = workspace.records.listHeads({ kind: 'snapshot', limit: 1 }).items[0] ?? null;
       return okEnvelope({
         workspace_id: workspace.workspaceId,
-        summary: `${workspace.isNew ? 'Created' : 'Opened'} workspace ${workspace.workspaceId} at ${workspace.workspaceDir} (${storage_mode}).`,
+        summary: `${workspace.isNew ? 'Created' : 'Opened'} workspace ${workspace.workspaceId} at ${workspace.workspaceDir} (${storage_mode}). Everything collected and saved for it stays in that folder; data_dir holds only connections, approvals and caches.`,
         source_modes: latestSnapshot ? [latestSnapshot.source_mode] : [],
         data: {
           workspace_id: workspace.workspaceId,

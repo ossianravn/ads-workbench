@@ -78,7 +78,7 @@ Version 0.1 is an early release.
 | Part | Where it stands |
 | --- | --- |
 | The built-in example company | Works when automated tests run it from review to follow-up. |
-| The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. Nobody has yet held a whole conversation with it in any of them, so expect rough edges. |
+| The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex or Antigravity, so expect rough edges there. |
 | Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
 | Your account read through another tool | Works on one real campaign when a program makes the calls: the full review, from the answers a separate read-only connector gave. No assistant has yet run the steps on its own. |
 | A live connection to Google Ads | Built, but never run against a real account. Try it on an account where mistakes are cheap. |

@@ -57,7 +57,7 @@ export const RULE_VERSIONS: Record<string, string> = {
   'AD-01': '1.1.1',
   'PAGE-01': '1.1.1',
   'CHANGE-01': '1.2.0',
-  'AI-01': '1.1.0',
+  'AI-01': '1.2.0',
   'MIG-01': '1.0.1',
   negative_matcher: '1.0.0',
   rsa_validator: '1.0.0',

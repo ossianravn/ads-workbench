@@ -17,6 +17,7 @@ Connect Google Ads account evidence and business context to decisions, campaign 
    - **Another tool:** no connection here, but another tool in this session can run Google Ads queries on the account → `ads_collect` with `freshness: "queries_only"`, run the queries it returns with that tool, and import the answers with `ads_import`. Follow the steps in [references/setup-and-modes.md](references/setup-and-modes.md).
    - **Report files:** neither → ask the user to export the reports named in that reference and import them. Fewer checks can run.
 4. Route by requested outcome:
+   - Built-in example (`demo`) → in a new workspace, call `ads_workspace` (`action: "seed_demo"`), then `ads_collect` with the `suggested_collect` it returns, then `ads_analyze` with its `profile_ref` and `goal_id`. Label every figure as synthetic.
    - Broad account review → follow `ads-audit`.
    - Performance shift, CPA spike, or tracking check (`tracking` alias) → follow `ads-diagnose`.
    - Keyword/market discovery or creative ideation (`ideate` alias) → follow `ads-research`.
@@ -25,7 +26,7 @@ Connect Google Ads account evidence and business context to decisions, campaign 
    - Prioritized actions, exact-negative plans, execution, or compensation → follow `ads-optimize`.
    - Business journal (`outcomes` alias), outcome evaluation, or due queue (`next` alias) → follow `ads-evaluate`.
    - Multi-account portfolio triage → list mapped accounts with `ads_accounts` / `ads_profile` and report that deeper multi-account triage is a separately released extension (`portfolio-triage`).
-5. Load [references/setup-and-modes.md](references/setup-and-modes.md) when onboarding a new account, running the synthetic demo, reading an account through another tool, importing offline files, or transferring portable workspace bundles.
+5. Load [references/setup-and-modes.md](references/setup-and-modes.md) when onboarding a new account, reading an account through another tool, importing offline files, or transferring portable workspace bundles.
 
 ## Core Operating Rules
 

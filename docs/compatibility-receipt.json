@@ -40,7 +40,8 @@
       "checks": [
         { "id": "claude_plugin_validate", "status": "passed", "evidence": "claude plugin validate dist/claude/ads-workbench (8 skills, 1 stdio MCP server)" },
         { "id": "built_runtime_tools_list_and_reopen", "status": "passed", "evidence": "tests/t8-installed-demo.test.ts against dist/claude/ads-workbench/runtime/server.mjs" },
-        { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending live installed Claude Code interactive conversation check" }
+        { "id": "example_conversation_check", "status": "passed", "evidence": "2026-12-15, `claude -p --plugin-dir dist/claude/ads-workbench` with the plugin's tools allowed in advance: the README example prompt and two follow-ups; the assistant chose the tool calls and its figures matched the example data. Stopped at terminal approval of the plan." },
+        { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending: a person in an interactive session, with permission prompts, terminal approval and applying the plan" }
       ],
       "known_limitations": ["Claude Desktop Cowork and Claude Desktop chat interactive surface checks remain pending."]
     },

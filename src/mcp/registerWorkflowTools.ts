@@ -32,9 +32,9 @@ const AdsFindingsWireSchema = z.object({
   action: z.enum(['save', 'transition']),
   workspace_id: IdSchema,
   request_id: IdSchema,
-  finding: recordInputSchema(FindingBodySchema).optional().describe('save: the finding to store (required).'),
+  finding: recordInputSchema(FindingBodySchema).optional().describe('save: the finding to store (required). expected_revision (0 for a new finding), source_mode, scope, evidence_refs and body all go inside this object.'),
   finding_ref: RefSchema.optional().describe('transition: the finding to move (required).'),
-  expected_revision: z.number().int().positive().optional().describe('transition: the revision you read (required).'),
+  expected_revision: z.number().int().positive().optional().describe('transition only: the revision you read (required).'),
   status: FindingStatusSchema.optional().describe('transition: the new status (required).'),
   reason: z.string().optional().describe('transition: why (required).'),
   evidence_refs: z.array(EvidenceRefSchema).optional().describe('transition: evidence for the new status.'),
@@ -140,7 +140,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_findings',
     title: 'Save or transition findings',
-    description: 'Persist evidence-linked findings and enforce valid lifecycle status transitions.',
+    description: 'Persist evidence-linked findings (save: the whole record goes inside `finding`) and enforce valid lifecycle status transitions.',
     inputSchema: AdsFindingsWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });

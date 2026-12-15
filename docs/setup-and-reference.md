@@ -287,6 +287,7 @@ The record is in [`compatibility-receipt.json`](compatibility-receipt.json).
 
 - **Verified locally on Node 24:** type check, the builds for all three hosts and the Codex marketplace catalog, manifest validation (`claude plugin validate`, `agy plugin validate --strict`, Agent Plugins 1.0.0 schemas), and 9 automated end-to-end tests. The tests cover the example review, imports, Editor files, mocked execution with timeout handling, and reopening a workspace in another host. In Codex, adding the marketplace and the plugin registers the MCP server.
 - **Tried on a real account (2026-12-14, read-only):** Google accepts all 26 queries a review sends (the newest, `campaign_conversion_goals`, was tried on 2026-12-15). The full review ran on one live Search campaign, with the data read through a separate read-only connector and imported. A program made the tool calls; no assistant chose them.
+- **Tried in a conversation (2026-12-15, the built-in example):** Claude Code, started from the command line with the built plugin and its tools allowed in advance, was given the README prompt and two follow-up questions. The assistant chose every tool call itself: the review, saving the findings, preparing and dry-running two exact negatives, and explaining what each campaign bids on. Its figures were checked against the example's data. It stopped where a person has to approve the plan in a terminal, so applying a plan and following it up have not been tried in chat.
 - **Imports, on the same rows:** written out as a report CSV, a saved API response and a JSON array, the rows gave the same results.
 - **Only run on the example so far:** the custom-goal part of `MEAS-01` and the page check in `AI-01`.
 - **What Google's API allows, and how the review handles it:**
@@ -295,7 +296,7 @@ The record is in [`compatibility-receipt.json`](compatibility-receipt.json).
   - `ai_max_expansion_assets` names one campaign with `=`, because Google rejects a list of campaigns in that query. With several campaigns in scope it reads every Search campaign in the account.
   - The change history returns at most 10,000 changes per query. The review reads only the reviewed campaigns, newest first, and leaves out campaign targeting changes (locations, schedules, campaign negatives, IP exclusions), which a tool that updates them automatically can write by the thousand.
   - The change history does not report edits to conversion actions or to shared bid strategies, so `MEAS-02` answers `unknown` on API data.
-- **Not verified:** Ads Workbench's own connection to the Google Ads API (sign-in, paging and making changes), a report file downloaded from Google Ads itself, a live CCC26 run, importing the Editor files into Google Ads Editor, and a full chat session in Claude Code, Codex or Antigravity.
+- **Not verified:** Ads Workbench's own connection to the Google Ads API (sign-in, paging and making changes), a report file downloaded from Google Ads itself, a live CCC26 run, importing the Editor files into Google Ads Editor, a conversation about a real account, and any conversation in Codex or Antigravity.
 
 ## Development and attribution
 

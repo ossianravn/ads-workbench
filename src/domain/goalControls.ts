@@ -104,11 +104,16 @@ export function pageOf(url: string): string {
 /**
  * AI-01, the part about pages. With final URL expansion, AI Max may send a click to a page no ad
  * names. The landing pages that took clicks are compared with the campaign's ad URLs and the
- * profile's landing pages.
+ * profile's landing pages. The combination view tells which searches led to such a page: the same
+ * clicks as in the search-term figures, so blocking the search also stops them.
  */
-export function checkExpandedPages(data: { aiMaxCampaignIds: string[]; landed: Row[] | null; ads: Row[]; profilePages: string[]; currency: string }): Verdict {
+export function checkExpandedPages(data: { aiMaxCampaignIds: string[]; landed: Row[] | null; combinations: Row[]; ads: Row[]; profilePages: string[]; currency: string }): Verdict {
   if (!data.landed) return { outcome: 'unknown', reason: 'The landing pages AI Max used were not collected.', next: 'Collect ai_max_expanded_urls.', missing: ['ai_max_expanded_urls'], names: [] };
   const unexpected = new Map<string, bigint>();
+  const searches = new Map<string, bigint>();
+  const micros = (v: unknown) => (/^\d+$/.test(str(v)) ? BigInt(str(v)) : 0n);
+  const add = (sums: Map<string, bigint>, key: string, cost: bigint) => sums.set(key, (sums.get(key) ?? 0n) + cost);
+  const largest = (sums: Map<string, bigint>, show: (key: string) => string) => [...sums].sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).map(([key, cost]) => `${show(key)} (${microsToMajor(cost)} ${data.currency})`);
   let compared = 0;
   for (const campaignId of data.aiMaxCampaignIds) {
     const known = new Set(data.profilePages.map(pageOf));
@@ -120,12 +125,16 @@ export function checkExpandedPages(data: { aiMaxCampaignIds: string[]; landed: R
     for (const row of data.landed) {
       if (str(row['campaign.id']) !== campaignId || num(row['metrics.clicks']) <= 0) continue;
       const page = pageOf(str(row['expanded_landing_page_view.expanded_final_url']));
-      const cost = str(row['metrics.cost_micros']);
-      if (page && !known.has(page)) unexpected.set(page, (unexpected.get(page) ?? 0n) + (/^\d+$/.test(cost) ? BigInt(cost) : 0n));
+      if (page && !known.has(page)) add(unexpected, page, micros(row['metrics.cost_micros']));
+    }
+    for (const row of data.combinations) {
+      const page = pageOf(str(row['ai_max_search_term_ad_combination_view.landing_page']));
+      if (str(row['campaign.id']) === campaignId && num(row['metrics.clicks']) > 0 && !known.has(page) && unexpected.has(page)) add(searches, str(row['ai_max_search_term_ad_combination_view.search_term']), micros(row['metrics.cost_micros']));
     }
   }
   if (compared === 0) return { outcome: 'unknown', reason: 'No ad URL or profile landing page is known for the AI Max campaign(s), so the pages that took clicks cannot be compared.', next: 'Collect creative_configuration or add landing pages to the profile.', missing: [], names: [] };
-  const names = [...unexpected.entries()].sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).map(([page, cost]) => `${page} (${microsToMajor(cost)} ${data.currency})`);
-  if (names.length > 0) return { outcome: 'fail', reason: `AI Max sent clicks to ${names.length} page(s) that no ad or profile landing page names: ${list(names)}.`, missing: [], names };
+  const names = largest(unexpected, (page) => page);
+  const from = searches.size > 0 ? ` Searches that led there: ${list(largest(searches, (term) => `'${term}'`))}. Their clicks are already in the search-term figures, so do not add the two; blocking such a search also stops its clicks to the page.` : '';
+  if (names.length > 0) return { outcome: 'fail', reason: `AI Max sent clicks to ${names.length} page(s) that no ad or profile landing page names: ${list(names)}.${from}`, missing: [], names };
   return { outcome: 'pass', reason: 'Every page that took clicks is an ad URL or a profile landing page.', missing: [], names: [] };
 }

@@ -26,7 +26,7 @@ import { registerWorkbenchTool } from './toolHelpers.ts';
 const AdsWorkspaceWireSchema = z.object({
   action: z.enum(['open', 'get', 'select_account', 'seed_demo', 'export', 'import']),
   workspace_id: IdSchema.optional().describe('Required for every action except open.'),
-  request_id: IdSchema.optional().describe('Required for select_account, export and import. Your own id for this call; repeating it returns the first result.'),
+  request_id: IdSchema.optional().describe('Only for select_account, export and import, which require it; the other actions reject it. Your own id for this call; repeating it returns the first result.'),
   path: z.string().optional().describe('open: absolute folder of the workspace. Omit to reopen the last one used.'),
   create: z.boolean().optional().describe('open: false fails instead of creating a missing folder.'),
   scope: ScopeSchema.optional().describe('select_account: the account to bind (required). export: limit the bundle to this account.'),
