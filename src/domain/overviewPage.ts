@@ -39,16 +39,16 @@ const figure = (chart: OverviewChart): string =>
 
 const legend = (names: string[]): string => (names.length < 2 ? '' : `<p class="legend">${names.map((n, i) => `<span><i class="s${i + 1}"></i>${esc(n)}</span>`).join('')}</p>`);
 
-const section = (title: string, body: string, note = ''): string => `<section><h2>${esc(title)}</h2>${body}${note ? `<p class="note">${esc(note)}</p>` : ''}</section>`;
+export const section = (title: string, body: string, note = ''): string => `<section><h2>${esc(title)}</h2>${body}${note ? `<p class="note">${esc(note)}</p>` : ''}</section>`;
 
-interface Column {
+export interface Column {
   head: string;
   number?: boolean;
   /** Hidden when there is no room for every column: 'wide' from a small window down, 'result' on a phone. */
   hide?: 'wide-only' | 'result';
 }
 
-function table(columns: Column[], rows: string[][]): string {
+export function table(columns: Column[], rows: string[][]): string {
   const cls = (c: Column) => [c.number && 'number', c.hide].filter(Boolean).join(' ');
   const cell = (tag: 'th' | 'td', c: Column, html: string) => `<${tag}${cls(c) ? ` class="${cls(c)}"` : ''}${tag === 'th' ? ' scope="col"' : ''}>${html}</${tag}>`;
   return `<table><thead><tr>${columns.map((c) => cell('th', c, esc(c.head))).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((html, i) => cell('td', columns[i]!, html)).join('')}</tr>`).join('')}</tbody></table>`;

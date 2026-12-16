@@ -11,7 +11,7 @@ interface SearchRow {
 interface KeywordRow {
   campaign: { id: string };
   adGroup: { id: string; name: string };
-  adGroupCriterion: { keyword: { text: string; matchType: string } };
+  adGroupCriterion: { status: string; keyword: { text: string; matchType: string } };
 }
 
 /** The keyword that caught a search: the one with the same text, else the ad group's widest. AI Max shows ads without one. */
@@ -25,20 +25,22 @@ function caughtBy(row: SearchRow, keywords: KeywordRow[]): KeywordRow | undefine
 export function roundRows(query: string, datasets: SyntheticDatasetSet): Record<string, unknown>[] | null {
   const ofSearches = query.includes('FROM search_term_view') && query.includes('segments.keyword.info.text');
   const ofKeywords = query.includes('FROM keyword_view') && query.includes("match_type != 'EXACT'");
-  if (!ofSearches && !ofKeywords) return null;
+  // What became of changed keywords: every keyword with its status, also those nobody clicked.
+  const ofResults = query.includes('FROM keyword_view') && query.includes("ad_group_criterion.status IN ('ENABLED', 'PAUSED')");
+  if (!ofSearches && !ofKeywords && !ofResults) return null;
 
   const keywords = datasets.adGroupsAndKeywords as unknown as KeywordRow[];
   const searches = datasets.searchTerms as unknown as SearchRow[];
 
-  if (ofKeywords) {
+  if (ofKeywords || ofResults) {
     return keywords
-      .filter((k) => k.adGroupCriterion.keyword.matchType !== 'EXACT')
+      .filter((k) => ofResults || k.adGroupCriterion.keyword.matchType !== 'EXACT')
       .map((k) => {
         const caught = searches.filter((s) => caughtBy(s, keywords) === k);
         const sum = (m: Metric) => String(caught.reduce((n, s) => n + Number(s.metrics[m]), 0));
-        return { campaign: { id: k.campaign.id }, adGroup: k.adGroup, adGroupCriterion: { keyword: k.adGroupCriterion.keyword }, metrics: { clicks: sum('clicks'), costMicros: sum('costMicros'), conversions: sum('conversions') } };
+        return { campaign: { id: k.campaign.id }, adGroup: k.adGroup, adGroupCriterion: { keyword: k.adGroupCriterion.keyword, ...(ofResults ? { status: k.adGroupCriterion.status } : {}) }, metrics: { clicks: sum('clicks'), costMicros: sum('costMicros'), conversions: sum('conversions') } };
       })
-      .filter((r) => Number(r.metrics.clicks) > 0);
+      .filter((r) => ofResults || Number(r.metrics.clicks) > 0);
   }
 
   const order: Metric = query.includes('metrics.conversions > 0') ? 'conversions' : 'costMicros';

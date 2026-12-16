@@ -1,6 +1,6 @@
 ---
 name: ads-workbench
-description: Route Google Ads requests across setup, doctor, synthetic demo, account overviews, Search audits, diagnosis, tracking checks, keyword research, campaign planning, Ads Editor creation, exact-negative execution, business outcomes, next-action reviews, and portfolio capability reporting.
+description: Route Google Ads requests across setup, doctor, synthetic demo, account overviews, weekly rounds, Search audits, diagnosis, tracking checks, keyword research, campaign planning, Ads Editor creation, exact-negative execution, business outcomes, next-action reviews, and portfolio capability reporting.
 compatibility: Requires Node.js 24+ LTS and the bundled ads-workbench stdio MCP server. Works offline with synthetic demo or imported evidence before live credentials are configured.
 ---
 
@@ -19,6 +19,7 @@ Connect Google Ads account evidence and business context to decisions, campaign 
 4. Route by requested outcome:
    - Built-in example (`demo`) → in a new workspace, call `ads_workspace` (`action: "seed_demo"`), then `ads_collect` with the `suggested_collect` it returns, then `ads_analyze` with its `profile_ref` and `goal_id`, or `ads_overview` for a page with charts. Label every figure as synthetic.
    - Overview, status, report or visualization of what runs, what it brings or what changed → follow `ads-overview`.
+   - Weekly round, going through the search terms, which keywords to add or block, which ads do badly → follow `ads-round`.
    - Broad account review → follow `ads-audit`.
    - Performance shift, CPA spike, or tracking check (`tracking` alias) → follow `ads-diagnose`.
    - Keyword/market discovery or creative ideation (`ideate` alias) → follow `ads-research`.

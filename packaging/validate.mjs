@@ -18,6 +18,7 @@ const REQUIRED_SKILLS = [
   'ads-optimize',
   'ads-evaluate',
   'ads-overview',
+  'ads-round',
 ];
 
 const errors = [];
@@ -189,7 +190,7 @@ function main() {
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log('Package validation PASSED (Agent Plugins 1.0.0, Claude native, Antigravity native, 9 skills, containment, <=300 lines).');
+  console.log(`Package validation PASSED (Agent Plugins 1.0.0, Claude native, Antigravity native, ${REQUIRED_SKILLS.length} skills, containment, <=300 lines).`);
 }
 
 main();

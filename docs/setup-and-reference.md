@@ -175,12 +175,13 @@ Each host passes its own data folder to the server. `ads_workspace` reports it a
 
 ## Skills and tools
 
-Nine skills (`ads-workbench`, `ads-overview`, `ads-audit`, `ads-diagnose`, `ads-research`, `ads-plan`, `ads-create`, `ads-optimize`, `ads-evaluate`) sit on top of 21 MCP tools.
+Ten skills (`ads-workbench`, `ads-overview`, `ads-round`, `ads-audit`, `ads-diagnose`, `ads-research`, `ads-plan`, `ads-create`, `ads-optimize`, `ads-evaluate`) sit on top of 22 MCP tools.
 
 | Skill | Example prompt | Output |
 | --- | --- | --- |
 | Setup and health | "Open workspace `./client-a` and run a health check." | Readiness report, connected account, guided business profile |
 | Overview | "Give me an overview of everything we run, for a meeting." | One page with charts: spend, results, the campaigns that stand out, and what changed |
+| Weekly round | "Do this week's round." | A numbered page: keywords to add, searches to block, keywords that catch too much, new ads for the ones that do worst, and what became of last week's changes. Approved changes as files for Google Ads Editor |
 | Audit | "Audit our Search and AI Max campaigns. What deserves attention first?" | Decision brief across the controls, spend not itemised, inventory of other campaign types |
 | Diagnose | "Why did cost per qualified lead jump over the last 30 days?" | Causes kept apart: traffic mix, click price, conversion delay, recent goal or bid changes |
 | Research | "Analyse our search history and this keyword CSV for bookkeeping opportunities." | Hypotheses, mapping to offers and pages, low-fit terms kept as launch negatives |

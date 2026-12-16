@@ -14,6 +14,12 @@ export const ADS_PER_AD_GROUP = 3;
 export const keywordKey = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('da-DK');
 export const wordCount = (text: string): number => keywordKey(text).split(' ').filter(Boolean).length;
 
+/** A search as a keyword: Google refuses these signs in a keyword and ignores them in a search. Null when it is too long to be one. */
+export function asKeyword(search: string): string | null {
+  const text = search.replace(/[!@%^(){}[\]=;~`<>?\\|,*"]/g, ' ').trim().replace(/\s+/g, ' ');
+  return text !== '' && text.length <= 80 && wordCount(text) <= 10 ? text : null;
+}
+
 /** A keyword that can show ads in the account today. */
 export interface AccountKeyword {
   text: string;

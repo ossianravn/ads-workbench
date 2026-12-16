@@ -1,4 +1,4 @@
-import type { CampaignSpecBody } from '../contracts/campaign.ts';
+import type { CampaignSpecBody, RsaAssetLine } from '../contracts/campaign.ts';
 import { AppError } from '../contracts/errors.ts';
 import { decimalMul, microsToMajor } from './decimal.ts';
 
@@ -34,13 +34,23 @@ function encodeUtf16LeWithBom(tsvText: string): Buffer {
   return Buffer.concat([bom, body]);
 }
 
-function buildTsv(headers: string[], rows: string[][]): { preview: string; buffer: Buffer } {
+export function buildTsv(headers: string[], rows: string[][]): { preview: string; buffer: Buffer } {
   const lines = [
     headers.map(escapeTsvCell).join('\t'),
     ...rows.map((r) => r.map(escapeTsvCell).join('\t')),
   ];
   const text = `${lines.join('\r\n')}\r\n`;
   return { preview: text, buffer: encodeUtf16LeWithBom(text) };
+}
+
+/** The columns for the texts of a responsive search ad, and one ad's cells in them. */
+export const adTextHeaders = (): string[] => [
+  ...Array.from({ length: 15 }, (_, i) => [`Headline ${i + 1}`, `Headline ${i + 1} position`]),
+  ...Array.from({ length: 4 }, (_, i) => [`Description ${i + 1}`, `Description ${i + 1} position`]),
+].flat();
+export function adTextCells(headlines: RsaAssetLine[], descriptions: RsaAssetLine[]): string[] {
+  const cells = (lines: RsaAssetLine[], length: number) => Array.from({ length }, (_, i) => [lines[i]?.text ?? '', lines[i]?.pin_position ? String(lines[i]!.pin_position) : '']).flat();
+  return [...cells(headlines, 15), ...cells(descriptions, 4)];
 }
 
 function statusToEditor(s: 'ENABLED' | 'PAUSED'): string {
@@ -198,9 +208,7 @@ export function buildEditorExportFiles(params: {
   if (hasEdits) {
     rsaHeaders.push('Headline 1#Original', 'Headline 2#Original', 'Headline 3#Original');
   }
-  for (let i = 1; i <= 15; i++) rsaHeaders.push(`Headline ${i}`, `Headline ${i} position`);
-  for (let i = 1; i <= 4; i++) rsaHeaders.push(`Description ${i}`, `Description ${i} position`);
-  rsaHeaders.push('Path 1', 'Path 2', 'Final URL', 'Status');
+  rsaHeaders.push(...adTextHeaders(), 'Path 1', 'Path 2', 'Final URL', 'Status');
 
   const rsaRows: string[][] = [];
   const rsaMap: ExportedEditorFile['row_mappings'] = [];
@@ -213,15 +221,7 @@ export function buildEditorExportFiles(params: {
     if (hasEdits) {
       row.push(rsa.original_headlines_for_edit?.[0] ?? '', rsa.original_headlines_for_edit?.[1] ?? '', rsa.original_headlines_for_edit?.[2] ?? '');
     }
-    for (let i = 0; i < 15; i++) {
-      const h = rsa.headlines[i];
-      row.push(h?.text ?? '', h?.pin_position ? String(h.pin_position) : '');
-    }
-    for (let i = 0; i < 4; i++) {
-      const d = rsa.descriptions[i];
-      row.push(d?.text ?? '', d?.pin_position ? String(d.pin_position) : '');
-    }
-    row.push(rsa.path_1 ?? '', rsa.path_2 ?? '', rsa.final_urls[0] ?? '', statusToEditor(rsa.intended_status));
+    row.push(...adTextCells(rsa.headlines, rsa.descriptions), rsa.path_1 ?? '', rsa.path_2 ?? '', rsa.final_urls[0] ?? '', statusToEditor(rsa.intended_status));
     rsaRows.push(row);
     rsaMap.push({ row_number: rsaRows.length + 1, entity_id: rsa.entity_id, entity_family: 'rsa', expected_action: rsa.existing_resource_name ? 'update' : 'add', intended_status: rsa.intended_status });
   }

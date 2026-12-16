@@ -37,6 +37,8 @@ export type KeywordQuestion = string | { words: string; campaign_ids: string[] }
 /** A keyword as a search pattern: anything but letters, digits, spaces and hyphens matches any one character, so nothing needs escaping. */
 const asPattern = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('da-DK').replace(/[^\p{L}\p{N} -]/gu, '.');
 const patternOf = (q: KeywordQuestion): string => (typeof q === 'string' ? asPattern(q) : `.*${asPattern(q.words)}.*`);
+/** These texts as one pattern for REGEXP_MATCH, whatever capitals they are saved with. */
+export const textPatterns = (texts: string[]): string => `'(?i)(${[...new Set(texts.map(asPattern))].sort().join('|')})'`;
 const campaignsIn = (q: KeywordQuestion): string => (typeof q === 'string' ? '' : campaignFilter([...q.campaign_ids].sort()));
 
 /** Looks up only these keywords. Google's IN tells capitals apart, and a keyword can be saved with them, so this uses a pattern that does not. */
@@ -82,6 +84,14 @@ export const METHOD_RECIPES: Record<string, RecipeDefinition> = {
     grain_keys: ['ad_group.id', 'ad_group_ad.ad.id', 'ad_group_ad_asset_view.field_type', 'ad_group_ad_asset_view.pinned_field', 'asset.text_asset.text'],
     compileQuery: ({ window, campaignIds }) =>
       `SELECT campaign.id, ad_group.id, ad_group_ad.ad.id, ad_group_ad_asset_view.field_type, ad_group_ad_asset_view.pinned_field, asset.text_asset.text, ${METRIC_FIELDS} FROM ad_group_ad_asset_view WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND ad_group_ad.status = 'ENABLED' AND ad_group_ad_asset_view.enabled = TRUE AND ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION') AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC`,
+  }),
+  // Also the paused ones and those without a click: whether a keyword runs is half the answer.
+  keyword_results: methodRecipe('keyword_results', {
+    resource: 'keyword_view',
+    dimensions: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'ad_group_criterion.status'],
+    grain_keys: ['ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
+    compileQuery: ({ window, campaignIds }) =>
+      `SELECT campaign.id, ad_group.id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ${METRIC_FIELDS} FROM keyword_view WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND ad_group_criterion.status IN ('ENABLED', 'PAUSED') AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC`,
   }),
   // The page an ad group's ads lead to. The ads themselves hold it in a list, which many tools leave out.
   ad_pages: methodRecipe('ad_pages', {

@@ -8,7 +8,7 @@ export interface Shown extends Figures {
 const NOTHING: Shown = { impressions: 0, clicks: 0, cost: 0, conversions: 0 };
 const add = (a: Shown, b: Shown): Shown => ({ impressions: a.impressions + b.impressions, clicks: a.clicks + b.clicks, cost: a.cost + b.cost, conversions: a.conversions + b.conversions });
 const sum = (items: Shown[]): Shown => items.reduce(add, NOTHING);
-const shownOf = (r: Row): Shown => ({ impressions: num(r['metrics.impressions']), clicks: num(r['metrics.clicks']), cost: num(r['metrics.cost_micros']) / 1e6, conversions: num(r['metrics.conversions']) });
+export const shownOf = (r: Row): Shown => ({ impressions: num(r['metrics.impressions']), clicks: num(r['metrics.clicks']), cost: num(r['metrics.cost_micros']) / 1e6, conversions: num(r['metrics.conversions']) });
 const per = (n: number, d: number): number => (d > 0 ? n / d : 0);
 
 /** 'unclear' when chance can explain the difference, 'alone' when there is nothing to hold it against. */

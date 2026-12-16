@@ -21,4 +21,5 @@ description: Run a structured Google Ads Search and AI Max account audit with co
 
 - Decision brief states exact account scope, source mode, date windows, campaign-type coverage (deep Search vs non-Search inventory), and visible-query spend residual.
 - Every numerical figure traces to a stored calculation or dataset query.
+- Recommendations about keywords, match types and ads follow [the Search method](references/search-method.md). Keywords to add or block and ads to swap are the weekly round's work: point to `ads-round`.
 - Findings distinguish clear exclusions from relevant weak performance, respect saved `profile.exceptions`, and propose concrete next steps (`change`, `retain`, `observe`, `measure`, `site_work`, or `experiment`).

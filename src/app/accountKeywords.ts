@@ -15,6 +15,12 @@ export const rowsOf = <T = Row>(ws: WorkspaceDb, ds: StoredDatasetRow): T[] => (
 
 export const newestFirst = (ws: WorkspaceDb, recipeId: string): StoredDatasetRow[] => ws.listDatasets().filter((d) => d.recipe_id === recipeId).reverse();
 
+/** The newest whole answer to one of these queries about the account, since a moment when its age matters. */
+export function answerTo(ws: WorkspaceDb, customerId: string, recipeId: string, queries: string[], since = ''): { rows: Row[]; query: string } | null {
+  const ds = newestFirst(ws, recipeId).find((d) => queries.includes(d.manifest.query) && d.manifest.collector_status === 'complete' && d.created_at >= since && ws.records.getRevision<SnapshotBody>('snapshot', d.snapshot_id)?.body.scope.customer_id === customerId);
+  return ds ? { rows: rowsOf(ws, ds), query: ds.manifest.query } : null;
+}
+
 /** Monthly searches, price and fit for keywords, from the researches and files saved in the workspace. The newest wins. */
 export function keywordFacts(ws: WorkspaceDb, texts: string[]): Map<string, KeywordFact> {
   const wanted = new Set(texts.map(keywordKey));
@@ -39,10 +45,9 @@ export interface AccountKeywordLookup<Q extends KeywordQuestion> {
 const answers = (k: AccountKeyword, q: KeywordQuestion): boolean => (typeof q === 'string' ? keywordKey(k.text) === keywordKey(q) : q.campaign_ids.includes(k.campaign_id) && containsPhrase(k.text, q.words));
 
 /** Which of these keywords the account already has, from the answers to account_keywords saved in the workspace. */
-export function lookUpAccountKeywords<Q extends KeywordQuestion>(ws: WorkspaceDb, customerId: string, questions: Q[]): AccountKeywordLookup<Q> {
+export function lookUpAccountKeywords<Q extends KeywordQuestion>(ws: WorkspaceDb, customerId: string, questions: Q[], since = new Date(Date.now() - USABLE_DAYS * 86_400_000).toISOString()): AccountKeywordLookup<Q> {
   let open = [...new Map(questions.map((q) => [typeof q === 'string' ? keywordKey(q) : JSON.stringify(q), q])).values()];
   const found = new Set<AccountKeyword>();
-  const since = new Date(Date.now() - USABLE_DAYS * 86_400_000).toISOString();
   for (const ds of newestFirst(ws, 'account_keywords')) {
     if (open.length === 0) break;
     const scope = ws.records.getRevision<SnapshotBody>('snapshot', ds.snapshot_id)?.body.scope;

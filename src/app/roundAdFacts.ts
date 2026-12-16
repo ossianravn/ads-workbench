@@ -11,7 +11,7 @@ import type { Fit, RoundSearch, RunningKeyword } from '../domain/roundSearches.t
 import { checkRsa } from '../domain/rsaValidation.ts';
 import { keywordKey, sharedHeadlines } from '../domain/searchMethod.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
-import { newestFirst, rowsOf } from './accountKeywords.ts';
+import { answerTo } from './accountKeywords.ts';
 import type { AppContext } from './context.ts';
 import { compileRecipeQuery } from './recipeCollector.ts';
 
@@ -45,8 +45,8 @@ export interface AdsView {
 function answerFor(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, recipeId: string, adGroupIds: string[]): { rows: Row[] | null; whole: boolean; query: string } {
   const whole = compileRecipeQuery(recipeId, snap.body.scope, snap.body.windows[0]!);
   const query = forAdGroups(whole, [...adGroupIds].sort());
-  const ds = newestFirst(ws, recipeId).find((d) => (d.manifest.query === whole || d.manifest.query === query) && d.manifest.collector_status === 'complete' && ws.records.getRevision<SnapshotBody>('snapshot', d.snapshot_id)?.body.scope.customer_id === snap.body.scope.customer_id);
-  return { rows: ds ? rowsOf(ws, ds) : null, whole: ds?.manifest.query === whole, query };
+  const answer = answerTo(ws, snap.body.scope.customer_id, recipeId, [whole, query]);
+  return { rows: answer?.rows ?? null, whole: answer?.query === whole, query };
 }
 
 /** Checks one new ad and turns it into a suggestion, or says why it cannot be used. */
@@ -69,7 +69,7 @@ function newAdChange(ad: NewAd, group: AdGroupToWrite, others: string[][], repla
     ask_first: findings.some((f) => f.severity === 'review'),
     ad: {
       headlines: ad.headlines, descriptions: ad.descriptions, final_url, ...(ad.path_1 ? { path_1: ad.path_1 } : {}), ...(ad.path_2 ? { path_2: ad.path_2 } : {}),
-      replaces: old ? { ad_id: old.ad_id, why: group.step.why === 'clearly_worse' ? 'clearly_worse' : 'weakest_after_four_weeks', figures: { clicks: old.clicks, cost: old.cost, conversions: old.conversions } } : null,
+      replaces: old ? { ad_id: old.ad_id, why: group.step.why === 'clearly_worse' ? 'clearly_worse' : 'weakest_after_four_weeks', figures: { clicks: old.clicks, cost: old.cost, conversions: old.conversions }, headlines: group.texts?.filter((c) => c.field === 'HEADLINE' && c.ad_ids.includes(old.ad_id)).flatMap((c) => c.texts.map((t) => t.text)).slice(0, 4) ?? [] } : null,
       remarks: findings.map((f) => f.explanation),
     },
   };
@@ -97,6 +97,8 @@ export function viewAds(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<S
   keywords: RunningKeyword[];
   fitOf: (search: string) => Fit | null;
   newAds: NewAd[];
+  /** Ads the user has said yes to that are not in the account yet. They are suggested as they were, while there is room. */
+  stillWanted: NewAd[];
   /** Ad groups whose new ads are on their way from an earlier round. */
   busy: Set<string>;
   silent: Set<string>;
@@ -125,7 +127,8 @@ export function viewAds(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<S
       keywords: p.keywords.filter((k) => k.ad_group_id === g.ad_group_id && p.fitOf(k.text)?.fits !== false).slice(0, 8).map((k) => k.text),
     };
     const headlinesOf = [...Map.groupBy((own ?? []).filter((t) => t.field === 'HEADLINE' && t.ad_id !== g.step.pause), (t) => t.ad_id).values()].map((ts) => ts.map((t) => t.text));
-    for (const ad of p.newAds.filter((a) => a.ad_group_id === g.ad_group_id)) {
+    const written = p.newAds.filter((a) => a.ad_group_id === g.ad_group_id);
+    for (const ad of written.length > 0 ? written : p.stillWanted.filter((a) => a.ad_group_id === g.ad_group_id)) {
       const made = group.written >= g.step.write ? `This round asks for ${g.step.write} new ad(s) here.` : newAdChange(ad, group, headlinesOf, group.written === 0 ? g.step.pause : null, p.profile);
       if (typeof made === 'string') problems.push({ ad_group_id: ad.ad_group_id, angle: ad.angle, problem: made });
       else {

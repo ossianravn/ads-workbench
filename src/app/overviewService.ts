@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { RecordEnvelope } from '../contracts/common.ts';
 import type { SnapshotBody } from '../contracts/evidence.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import type { AdsOverviewInput } from '../contracts/mcpOverview.ts';
@@ -11,10 +12,26 @@ import { costPerConversion, overviewInsights } from '../domain/overviewInsights.
 import { overviewPage } from '../domain/overviewPage.ts';
 import { overviewWords } from '../domain/overviewText.ts';
 import { OVERVIEW_RECIPE_IDS } from '../domain/recipesOverview.ts';
+import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import type { AppContext } from './context.ts';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 const cents = (n: number | null): number | null => (n === null ? null : round(n));
+
+/** The account's name and currency. Every amount on a page carries the currency, so a page is never drawn without it. */
+export function accountOnPage(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, given: { account_name?: string; currency?: string }, operation: string): { name: string; currency: string } {
+  const account = ws.listAccounts(snap.body.scope.connection_id).find((a) => a.customer_id === snap.body.scope.customer_id);
+  const currency = given.currency ?? snap.body.currency ?? account?.currency;
+  if (!currency) {
+    throw new AppError({
+      code: 'INVALID_INPUT',
+      message: `Nothing in snapshot ${snap.id} says which currency account ${snap.body.scope.customer_id} uses, and every amount on the page carries it. Look it up (customer.currency_code) or ask the user, and pass it as currency.`,
+      retryable: false,
+      operation,
+    });
+  }
+  return { name: given.account_name ?? account?.name ?? snap.body.scope.customer_id, currency };
+}
 
 /** Computes the overview of one snapshot, draws it as a page in the workspace and returns the figures behind it. */
 export async function handleOverview(ctx: AppContext, input: AdsOverviewInput): Promise<ResultEnvelope<unknown>> {
@@ -57,16 +74,7 @@ export async function handleOverview(ctx: AppContext, input: AdsOverviewInput): 
     });
   }
 
-  const account = ws.listAccounts(snap.body.scope.connection_id).find((a) => a.customer_id === snap.body.scope.customer_id);
-  const currency = input.currency ?? snap.body.currency ?? account?.currency;
-  if (!currency) {
-    throw new AppError({
-      code: 'INVALID_INPUT',
-      message: `Nothing in snapshot ${snap.id} says which currency account ${snap.body.scope.customer_id} uses, and every amount on the page carries it. Look it up (customer.currency_code) or ask the user, and pass it as currency.`,
-      retryable: false,
-      operation: 'ads_overview',
-    });
-  }
+  const { name, currency } = accountOnPage(ws, snap, input, 'ads_overview');
   const words = overviewWords(input.language, currency);
   const charts = overviewCharts(facts, words);
   const insights = overviewInsights(facts, words, input.language);
@@ -75,7 +83,7 @@ export async function handleOverview(ctx: AppContext, input: AdsOverviewInput): 
     charts,
     words,
     language: input.language,
-    account: input.account_name ?? account?.name ?? snap.body.scope.customer_id,
+    account: name,
     headline: input.headline ?? insights.headline,
     points: insights.points,
     source_mode: snap.source_mode,

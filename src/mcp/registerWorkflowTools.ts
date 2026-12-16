@@ -214,7 +214,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_round',
     title: 'Weekly round of the Search campaigns',
-    description: 'Sort what people searched for into searches to add as keywords, searches to block and searches to watch, list good keywords the account does not have, and compare the ads in each ad group to say which one to swap. Needs a snapshot of overview_campaigns, searches_by_cost, searches_by_conversions, wide_keywords, round_ads and new_ads. You say which searches fit what the client sells and write the new ads; the tool does the counting.',
+    description: 'Sort what people searched for into searches to add as keywords, searches to block and searches to watch, list good keywords the account does not have, and compare the ads in each ad group to say which one to swap. Needs a snapshot of overview_campaigns, searches_by_cost, searches_by_conversions, wide_keywords, round_ads and new_ads. You say which searches fit what the client sells and write the new ads; the tool does the counting. page draws the suggestions as a numbered page, answer saves the user\'s yes and no and writes files for Google Ads Editor, and the next round says what became of them.',
     inputSchema: AdsRoundWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });
@@ -222,7 +222,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_next',
     title: 'Prioritized next-action queue',
-    description: 'Derive due evaluations, uncertain reconciliations, open findings, and revisited deferrals on demand.',
+    description: 'Derive due evaluations, uncertain reconciliations, open findings, weekly rounds that are due or wait for answers, and revisited deferrals on demand.',
     inputSchema: AdsNextInputSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });

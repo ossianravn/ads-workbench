@@ -247,6 +247,7 @@ export const EditorDeliveryBodySchema = z.object({
 }).strict();
 
 export type CampaignSpecBody = z.infer<typeof CampaignSpecBodySchema>;
+export type RsaAssetLine = z.infer<typeof RsaAssetLineSchema>;
 export type ValidationFinding = z.infer<typeof ValidationFindingSchema>;
 export type EditorObservation = z.infer<typeof EditorObservationSchema>;
 export type EditorDeliveryBody = z.infer<typeof EditorDeliveryBodySchema>;

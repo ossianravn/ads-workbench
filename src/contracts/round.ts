@@ -53,8 +53,11 @@ export interface RoundChange {
   searches: string[];
   /** Pausing a keyword, or blocking something that has brought a conversion, is never part of "yes to all". */
   ask_first: boolean;
-  /** For pause_keyword: the match type it has, and the narrower one that takes over, if any. */
-  keyword?: { match_type: string; becomes: 'PHRASE' | 'EXACT' | null };
+  /**
+   * For pause_keyword: the match type it has, the narrower one that takes over, if any, and one the campaign already
+   * has and keeps. `others` is what the rest of Search of the same kind (brand or not) spent and brought, to hold it against.
+   */
+  keyword?: { match_type: string; becomes: 'PHRASE' | 'EXACT' | null; keeps: 'PHRASE' | 'EXACT' | null; others: Figures | null };
   /** A block that is only needed if a keyword is kept: the id of the suggestion to pause that keyword. */
   only_if_kept?: string;
   /** Set for a keyword from keyword research that no ad has been shown on. */
@@ -62,17 +65,41 @@ export interface RoundChange {
   /** For new_ad. The ad it replaces is paused by hand: Google Ads Editor cannot find an existing ad from a file. */
   ad?: Pick<NewAd, 'headlines' | 'descriptions' | 'path_1' | 'path_2'> & {
     final_url: string;
-    replaces: { ad_id: string; why: 'clearly_worse' | 'weakest_after_four_weeks'; figures: Figures } | null;
+    replaces: { ad_id: string; why: 'clearly_worse' | 'weakest_after_four_weeks'; figures: Figures; headlines: string[] } | null;
     remarks: string[];
   };
   /** For swap_text: a text that does worse than the one it takes turns with, in several ads at once. */
   shared_text?: { field: 'HEADLINE' | 'DESCRIPTION'; position: string; ads: number; better: string };
 }
 
+/** What the user said to one suggestion. */
+export interface RoundAnswer {
+  id: string;
+  accepted: boolean;
+  reason?: string;
+}
+
+export interface AcceptedChange {
+  change: RoundChange;
+  round_id: string;
+  answered_on: string;
+}
+
+const ids = { workspace_id: IdSchema, request_id: IdSchema };
 const base = {
-  workspace_id: IdSchema,
-  request_id: IdSchema,
+  ...ids,
   keyword_datasets: z.array(IdSchema).optional().describe('Dataset ids of the keyword research that belongs to this account, to find good searches it does not show ads on. Remembered for later rounds.'),
+};
+
+const RoundRefSchema = z.object({ id: IdSchema, revision: RevisionSchema }).strict();
+/** The number a suggestion has on the page. */
+const NumberSchema = z.number().int().min(1);
+const DeclineSchema = z.object({ number: NumberSchema, reason: z.string().min(1).optional().describe('What the user gave as the reason, in their words.') }).strict();
+const page = {
+  language: z.enum(['da', 'en']).describe('The language of the page: the one the user writes in.'),
+  account_name: z.string().min(1).max(120).optional().describe('The name at the top of the page. Defaults to the account\'s own name.'),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional().describe('The account\'s currency, such as DKK. Only needed when the snapshot does not hold it.'),
+  output_path: z.string().min(1).optional().describe('A folder to save the page and the files in as well.'),
 };
 
 export const AdsRoundInputSchema = z.discriminatedUnion('action', [
@@ -85,24 +112,44 @@ export const AdsRoundInputSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('judge'),
     ...base,
-    round_ref: z.object({ id: IdSchema, revision: RevisionSchema }).strict(),
+    round_ref: RoundRefSchema,
     judgments: z.array(RoundJudgmentSchema).default([]),
     new_ads: z.array(NewAdSchema).default([]),
     leave_out: z.array(z.string().min(1)).default([]).describe('Ids of suggestions that make no sense, for example a phrase of words that only happen to stand together.'),
+  }).strict(),
+  z.object({
+    action: z.literal('page'),
+    ...ids,
+    round_ref: RoundRefSchema,
+    ...page,
+  }).strict(),
+  z.object({
+    action: z.literal('answer'),
+    ...ids,
+    round_ref: RoundRefSchema,
+    accept_all: z.boolean().default(false),
+    accept: z.array(NumberSchema).default([]),
+    decline: z.array(DeclineSchema).default([]),
+    ...page,
   }).strict(),
 ]);
 export type AdsRoundInput = z.infer<typeof AdsRoundInputSchema>;
 
 /** The same input as one flat object, which is what the hosts can show; the union above is what is enforced. */
 export const AdsRoundWireSchema = z.object({
-  action: z.enum(['start', 'judge']),
+  action: z.enum(['start', 'judge', 'page', 'answer']),
   ...base,
   snapshot_id: IdSchema.optional().describe('start: a snapshot of the round recipes for 28 whole days (required).'),
   profile_ref: RefSchema.optional().describe('start: the business profile that says what the client sells (required).'),
-  round_ref: z.object({ id: IdSchema, revision: RevisionSchema }).strict().optional().describe('judge: the round and the revision you read (required).'),
+  round_ref: RoundRefSchema.optional().describe('judge, page, answer: the round and the revision you read (required).'),
   judgments: z.array(RoundJudgmentSchema).optional().describe('judge: which searches fit what the client sells. Judge by what the person wants, never by the figures. Earlier rounds\' judgments are kept.'),
   new_ads: z.array(NewAdSchema).optional().describe('judge: ads for the ad groups in ads.to_write. They replace the ones you sent earlier for the same ad group.'),
   leave_out: z.array(z.string().min(1)).optional().describe('judge: ids of suggestions that make no sense. They are not suggested again.'),
+  accept_all: z.boolean().optional().describe('answer: the user said yes to everything. Suggestions marked ask_first are not part of it; ask about each and put its number in accept.'),
+  accept: z.array(NumberSchema).optional().describe('answer: the numbers the user said yes to.'),
+  decline: z.array(DeclineSchema).optional().describe('answer: the numbers the user said no to. They are not suggested again.'),
+  ...page,
+  language: page.language.optional().describe('page, answer: the language of the page, the one the user writes in (required).'),
 }).strict();
 
 export interface RoundBody {
@@ -116,4 +163,11 @@ export interface RoundBody {
   /** Ads the host wrote in this round. */
   new_ads: NewAd[];
   changes: RoundChange[];
+  /** Answers given in this round. */
+  answers: RoundAnswer[];
+  answered_on: string | null;
+  /** Every no from earlier rounds. These are not suggested again. */
+  declined: Array<{ id: string; text: string; reason?: string }>;
+  /** What the user said yes to in the rounds of the last weeks, to see what became of it. */
+  accepted_before: AcceptedChange[];
 }

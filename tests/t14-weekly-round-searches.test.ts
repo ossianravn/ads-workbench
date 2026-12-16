@@ -122,10 +122,10 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
 
     // The one-word phrase keyword is the problem, so its searches need a block only if it is kept.
     const wide = one(judged, `wide:${YEAR}:phrase:regnskab`);
-    assert.deepEqual([wide.ask_first, wide.keyword, wide.figures.cost], [true, { match_type: 'PHRASE', becomes: null }, 5000]);
+    assert.deepEqual([wide.ask_first, wide.keyword, wide.figures.cost], [true, { match_type: 'PHRASE', becomes: null, keeps: null, others: null }, 5000], 'Fewer clicks in the campaign than in the keyword: nothing to hold it against');
     assert.equal(one(judged, 'block:regnskab kursus').only_if_kept, wide.id);
     assert.equal(one(judged, 'block:regnskab kursus').ask_first, true, 'It has brought a conversion');
-    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE' });
+    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE', keeps: null, others: { clicks: 120, cost: 8000, conversions: 7 } });
     assert.deepEqual(judged.wide_keywords[0]!.spend_on, { fits: 480, does_not_fit: 1740, not_judged: 0, not_seen: 2780 });
     const block = one(judged, 'block_phrase:studiejob');
     assert.deepEqual([block.kind, block.figures.cost, block.only_if_kept], ['block_phrase', 450, undefined]);

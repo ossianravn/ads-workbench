@@ -56,7 +56,7 @@ Every week `ads_round` reads the last 28 days. It sorts what people searched for
 | Narrow or pause a keyword | It is broad, or one general word as phrase. This is where most wasted money comes from: pausing one such keyword does more than blocking its searches one by one |
 | Watch | It fits, but has too few clicks to act on |
 
-Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision.
+Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision. A wide keyword can bring many of the conversions at a normal price: show its share of them and its cost per conversion next to the searches it wastes money on, add the good searches as keywords first, and pause it when they have taken over.
 
 ### Ads
 
@@ -74,6 +74,12 @@ Only ad groups with enough traffic are compared (5 conversions or 350 clicks in 
 - Google's own rating (`google_rating`) says how varied the texts are, not how the ad performs. Show it next to the figures, and never swap an ad because of it.
 - Write each new ad with an angle the other ads do not have. Build on the texts that do better and on `converting_searches`, in the words customers use. Claim only what the business profile has proof for.
 - `swap_text` is a text that does worse in many small ad groups at once. It is changed in Google Ads Editor with find and replace, not by a new ad in each.
+
+### Answers
+
+- The user says yes or no by number. "Yes to all" never includes what has to be asked about by itself.
+- A no is remembered and not suggested again. A yes is looked up in the account the week after: what is there is followed for four weeks, and what is not is suggested again.
+- Accepted changes become files for Google Ads Editor. Pausing an ad, and changing one text in many ads, is done by hand.
 
 ## Rules the draft check looks for
 

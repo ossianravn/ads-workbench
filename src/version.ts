@@ -50,6 +50,7 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   round_ads: '1.0.0',
   new_ads: '1.0.0',
   ad_pages: '1.0.0',
+  keyword_results: '1.0.0',
 };
 
 export const RULE_VERSIONS: Record<string, string> = {

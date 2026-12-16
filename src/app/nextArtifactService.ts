@@ -13,6 +13,7 @@ import { canonicalDigest } from '../domain/canonical.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import type { AppContext } from './context.ts';
 import { reviewDraft } from './draftReview.ts';
+import { roundsDue } from './roundDue.ts';
 
 /** A campaign draft as a proposal to read, instead of the saved record. Null for anything else. */
 function readableProposal(ctx: AppContext, ws: WorkspaceDb, input: Extract<AdsArtifactInput, { action: 'render' }>, records: Array<RecordEnvelope<unknown>>) {
@@ -67,6 +68,8 @@ export async function handleNext(ctx: AppContext, input: AdsNextInput): Promise<
       }
     }
   }
+
+  items.push(...roundsDue(ws, input.scope, asOf));
 
   const findings = ws.records.listHeads<FindingBody>({ kind: 'finding', scope: input.scope, limit: 100 }).items;
   for (const f of findings) {

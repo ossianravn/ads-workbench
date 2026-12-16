@@ -1,8 +1,8 @@
 import type { Figures, RoundChange, RoundPlace } from '../contracts/round.ts';
 import { containsPhrase } from './controlMath.ts';
 import { enoughToActOn, ENOUGH_SEARCH_CLICKS, groupByWords, sumFigures, ZERO, type Fit, type RoundSearch, type RunningKeyword } from './roundSearches.ts';
-import { keywordId, suggestPauses, wideKeywords, type WideKeyword } from './roundWide.ts';
-import { keywordKey, wordCount, type AccountKeyword } from './searchMethod.ts';
+import { keywordId, stopsSearches, suggestPauses, wideKeywords, type WideKeyword } from './roundWide.ts';
+import { asKeyword, keywordKey, wordCount, type AccountKeyword } from './searchMethod.ts';
 
 /** So many searches have to share the words before they become one keyword, or one block. */
 const ENOUGH_SEARCHES = 3;
@@ -22,8 +22,9 @@ export interface Opportunity {
 
 export interface Piles {
   changes: RoundChange[];
-  /** Suggestions beyond what one week can take, most expensive first in the next round. */
+  /** Suggestions beyond what one week can take, most expensive first in the next round. Those that only matter if a keyword is kept are counted apart. */
   held_back: number;
+  held_back_if_kept: number;
   watch: RoundSearch[];
   /** Keywords that buy more than they name, for the user to decide on. */
   wide: WideKeyword[];
@@ -56,8 +57,12 @@ export function sortIntoPiles(params: {
   fitOf: (search: string) => Fit | null;
   opportunities: Opportunity[];
   adGroups: Map<string, RoundPlace>;
-  /** Suggestions the host left out or the user has said no to. */
+  /** What the Search campaigns of the same kind as this one spent and brought. */
+  searchLike: (campaignId: string) => Figures | null;
+  /** Suggestions the host left out, or the user has answered in an earlier round. */
   silent: Set<string>;
+  /** Searches an earlier round has already stopped. */
+  stopped: (search: RoundSearch) => boolean;
 }): Piles {
   const { searches, keywords, fitOf, adGroups } = params;
   const known = [...keywords, ...searches.flatMap((s) => s.places), ...params.accountKeywords];
@@ -72,10 +77,10 @@ export function sortIntoPiles(params: {
   const earned = (s: RoundSearch) => s.clicks >= ENOUGH_SEARCH_CLICKS || (enoughToActOn(s) && !s.places.every(precise));
 
   const exact = good
-    .filter((s) => !isKeyword(s) && earned(s))
+    .filter((s) => !isKeyword(s) && earned(s) && asKeyword(s.search))
     .map((s): RoundChange => {
       const fit = fitOf(s.search)!;
-      return { id: `exact:${s.key}`, kind: 'add_exact', text: s.search, reason: fit.reason, figures: only(s), places: [target(fit, [s])], searches: [], ask_first: false };
+      return { id: `exact:${s.key}`, kind: 'add_exact', text: asKeyword(s.search)!, reason: fit.reason, figures: only(s), places: [target(fit, [s])], searches: [], ask_first: false };
     });
 
   // The words that gather most of the fitting clicks first; each next phrase has to bring searches the others do not cover.
@@ -101,9 +106,9 @@ export function sortIntoPiles(params: {
   }
 
   const wide = wideKeywords(keywords, searches, fitOf).filter((k) => !params.silent.has(k.id));
-  const pauses = suggestPauses(wide, (k, matchType) => known.some((o) => o.campaign_id === k.campaign_id && o.match_type === matchType && keywordKey(o.text) === keywordKey(k.text)));
-  // As phrase a keyword still catches much of what it catches as broad; paused or exact it does not.
-  const gone = new Set(pauses.filter((p) => p.keyword!.becomes !== 'PHRASE').map((p) => p.id));
+  // Only what the account was seen to have active: a search can have come through a keyword that is paused by now.
+  const pauses = suggestPauses(wide, (k, matchType) => params.accountKeywords.some((o) => o.campaign_id === k.campaign_id && o.match_type === matchType && keywordKey(o.text) === keywordKey(k.text)), params.searchLike);
+  const gone = new Set(pauses.filter(stopsSearches).map((p) => p.id));
   const onlyThrough = (list: RoundSearch[]): string | undefined => {
     const ids = list.flatMap((s) => s.places).map(keywordId);
     return ids.every((id) => gone.has(id)) ? ids[0] : undefined;
@@ -111,17 +116,17 @@ export function sortIntoPiles(params: {
 
   // Words that settled several searches become one block, unless a search that fits or a keyword in those campaigns contains them too.
   const blocks: RoundChange[] = [];
-  const byWords = Map.groupBy(bad.filter(({ s }) => s.cost > 0), ({ fit }) => fit!.words ?? '');
+  const byWords = Map.groupBy(bad.filter(({ s }) => s.cost > 0 && !params.stopped(s)), ({ fit }) => fit!.words ?? '');
   for (const [words, group] of byWords) {
     const campaigns = new Set(campaignsOf(group.map((g) => g.s)).map((p) => p.campaign_id));
     const together =
       words !== '' && group.length >= ENOUGH_SEARCHES &&
       !good.some((s) => containsPhrase(s.search, words)) &&
       !known.some((k) => campaigns.has(k.campaign_id) && containsPhrase(k.text, words));
-    const units = together ? [group] : group.filter((g) => !isKeyword(g.s)).map((g) => [g]);
+    const units = together ? [group] : group.filter((g) => !isKeyword(g.s) && asKeyword(g.s.search)).map((g) => [g]);
     for (const unit of units) {
       const list = unit.map((u) => u.s);
-      const text = together ? keywordKey(words) : list[0]!.search;
+      const text = together ? keywordKey(words) : asKeyword(list[0]!.search)!;
       const figures = sumFigures(list);
       const keyword = onlyThrough(list);
       blocks.push({
@@ -140,9 +145,12 @@ export function sortIntoPiles(params: {
 
   const heard = (c: RoundChange) => !params.silent.has(c.id);
   const piles = [pauses, exact.filter(heard).sort((a, b) => b.figures.conversions - a.figures.conversions || byCost(a, b)), phrases, blocks.filter((b) => heard(b) && !b.only_if_kept).sort(byCost), blocks.filter((b) => heard(b) && b.only_if_kept).sort(byCost), housed.filter(heard)];
+  const beyond = (p: RoundChange[]) => Math.max(0, p.length - MOST_PER_PILE);
+  const ifKept = piles.filter((p) => p[0]?.only_if_kept).reduce((n, p) => n + beyond(p), 0);
   return {
     changes: piles.flatMap((p) => p.slice(0, MOST_PER_PILE)),
-    held_back: piles.reduce((n, p) => n + Math.max(0, p.length - MOST_PER_PILE), 0),
+    held_back: piles.reduce((n, p) => n + beyond(p), 0) - ifKept,
+    held_back_if_kept: ifKept,
     watch: good.filter((s) => !isKeyword(s) && !earned(s)),
     wide,
     homeless: unseen.filter((o) => !homeOf(o) && !params.silent.has(`exact:${keywordKey(o.keyword)}`)),

@@ -29,6 +29,7 @@ It runs in three assistants: **Claude Code** from Anthropic, **Codex** from Open
 | --- | --- |
 | "Give me an overview of everything we run in Google Ads." | A page with charts you can show at a meeting: what you spend, what it brings, which campaigns stand out, and what was changed. Also for one campaign type or the campaigns you name |
 | "Where are we wasting money in our Search campaigns?" | The problems that cost the most, each with the amount and the figures behind it |
+| "Do this week's round on our Search campaigns." | A page with numbered suggestions: searches to add as keywords, searches to block, keywords that catch too much, and a new ad in place of the one that does worst. You answer yes or no by number and get files for Google Ads Editor. The next round starts with what became of them |
 | "Why did our cost per lead go up last month?" | The likely causes, kept apart: different searches, dearer clicks, leads that have not been counted yet, or a setting someone changed |
 | "Which searches should we go after for our bookkeeping service?" | Keyword ideas grouped by what the searcher wants, matched to your services and pages, and a list of searches to block from day one |
 | "Plan a Search campaign for our new service." | A proposal with every keyword, how closely a search has to match it, how often people search for it, what a click costs and why it is there, plus three ads per group and a budget |
@@ -56,6 +57,7 @@ Most tools leave the choices to Google. Ads Workbench follows [a method of its o
 - **Start narrow.** It proposes exact and phrase keywords, and no broad ones. Google recommends broad match with automatic bidding; Ads Workbench goes the other way so that you see each new search before you put money behind it.
 - **One thing per ad group.** One intention, one page that answers it, and three ads that try different angles.
 - **AI Max stays off.** Google turns it on by default in new campaigns.
+- **A little every week.** The searches that bring customers become keywords, the ones that do not fit are blocked, and the weakest ad is replaced.
 
 You can overrule any of it. It asks why, saves your reason, and does not bring it up again.
 
@@ -91,6 +93,7 @@ Version 0.1 is an early release.
 | The built-in example company | Works when automated tests run it from review to follow-up. |
 | The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex or Antigravity, so expect rough edges there. |
 | The overview page | Works in Claude Code on the example company and on one real account, where the spend, clicks and conversions matched a separate check. The real account ran Search and Demand Gen; other campaign types have not been tried on real data. |
+| The weekly round | Works on the example company, and on the figures of one real account, read through a separate connector. The suggestions have not been carried out in a real account yet. Ads in small ad groups are compared only when the whole account is read through a Google Ads connection or imported files. |
 | Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
 | Your account read through another tool | Works on one real campaign: an assistant in Claude Code ran the full review by itself through a separate read-only connector, and the data it collected matched a separate check. Nobody has yet tried it in Codex or Antigravity. |
 | A live connection to Google Ads | Built, but never run against a real account. Try it on an account where mistakes are cheap. |

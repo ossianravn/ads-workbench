@@ -40,6 +40,7 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   wide_keywords: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   round_ads: ['campaign.id', 'ad_group.id', 'ad_group_ad.ad.id', 'metrics.impressions', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   new_ads: ['change_event.change_resource_name'],
+  keyword_results: ['ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'ad_group_criterion.status', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   ad_pages: ['ad_group.id', 'landing_page_view.unexpanded_final_url', 'metrics.clicks'],
   account_keywords: ['campaign.id', 'campaign.name', 'ad_group.id', 'ad_group.name', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
   // pinned_field is empty for a text that is not pinned, and an answer without any pinned text leaves it out.
