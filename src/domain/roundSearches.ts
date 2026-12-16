@@ -61,26 +61,52 @@ export function readSearches(rows: Row[], campaigns: Map<string, string>): Round
 
 export type Fit = Pick<RoundJudgment, 'fits' | 'reason' | 'ad_group_id' | 'words'>;
 
-/**
- * Looks up whether a search fits. A judgment of the search itself wins, then the one with the most words in it,
- * then the unwanted searches in the business profile. Null when nobody has judged it.
- */
-export function fitLookup(judgments: RoundJudgment[], profile: AccountProfileBody): (search: string) => Fit | null {
+/** Whether a text fits in a campaign. Without a campaign, what was said about it in general. */
+export type FitOf = (text: string, campaignId?: string) => Fit | null;
+
+/** Among these judgments, one of the search itself wins, then the one with the most words in it, then the newest. */
+function bestOf(judgments: RoundJudgment[]): (search: string) => Fit | undefined {
   const single = new Map(judgments.flatMap((j) => (j.search ? [[keywordKey(j.search), j] as const] : [])));
-  const grouped = judgments.filter((j) => j.words).sort((a, b) => wordCount(b.words!) - wordCount(a.words!) || b.words!.length - a.words!.length);
+  const grouped = judgments.filter((j) => j.words).reverse().sort((a, b) => wordCount(b.words!) - wordCount(a.words!) || b.words!.length - a.words!.length);
+  return (search) => single.get(keywordKey(search)) ?? grouped.find((j) => containsPhrase(search, j.words!));
+}
+
+/**
+ * Looks up whether a search fits. What was said about the campaign wins over what was said in general, and both win
+ * over the unwanted searches in the business profile. Null when nobody has judged it.
+ */
+export function fitLookup(judgments: RoundJudgment[], profile: AccountProfileBody): FitOf {
+  const general = bestOf(judgments.filter((j) => !j.campaign_ids));
+  const campaigns = new Map([...new Set(judgments.flatMap((j) => j.campaign_ids ?? []))].map((id) => [id, bestOf(judgments.filter((j) => j.campaign_ids?.includes(id)))]));
   const unwanted = [...new Set(profile.offers.flatMap((o) => o.excluded_demand))].filter((s) => whyNotASearch(s) === null);
-  return (search) => {
-    const own = single.get(keywordKey(search)) ?? grouped.find((j) => containsPhrase(search, j.words!));
+  return (search, campaignId) => {
+    const own = campaigns.get(campaignId ?? '')?.(search) ?? general(search);
     if (own) return own;
     const hit = unwanted.find((s) => containsPhrase(search, s));
     return hit ? { fits: false, words: hit, reason: `"${hit}"` } : null;
   };
 }
 
-/** A later judgment of the same search or words replaces the earlier one. */
+/**
+ * The searches by what was said about them in the campaigns that showed an ad. The same search can be right in one
+ * campaign and wrong in another, and then each part has its own places and figures.
+ */
+export function judgedSearches(searches: RoundSearch[], fitOf: FitOf): Array<{ s: RoundSearch; fit: Fit | null }> {
+  return searches.flatMap((s) => {
+    const parts = [...Map.groupBy(s.places, (p) => fitOf(s.search, p.campaign_id)?.fits ?? null).values()];
+    return parts.map((places) => ({ s: parts.length === 1 ? s : { ...s, ...sumFigures(places), places }, fit: fitOf(s.search, places[0]!.campaign_id) }));
+  });
+}
+
+/** A later judgment of the same search or words, for the same campaigns, replaces the earlier one. The newest is last. */
 export function mergeJudgments(earlier: RoundJudgment[], later: RoundJudgment[]): RoundJudgment[] {
-  const keyOf = (j: RoundJudgment) => (j.search ? `search ${keywordKey(j.search)}` : `words ${keywordKey(j.words!)}`);
-  return [...new Map([...earlier, ...later].map((j) => [keyOf(j), j])).values()];
+  const keyOf = (j: RoundJudgment) => `${j.search ? `search ${keywordKey(j.search)}` : `words ${keywordKey(j.words!)}`} ${[...(j.campaign_ids ?? [])].sort().join(',')}`;
+  const kept = new Map<string, RoundJudgment>();
+  for (const j of [...earlier, ...later]) {
+    kept.delete(keyOf(j));
+    kept.set(keyOf(j), j);
+  }
+  return [...kept.values()];
 }
 
 /** Words that cannot begin or end a keyword by themselves. Danish and English, the languages the plugin writes. */

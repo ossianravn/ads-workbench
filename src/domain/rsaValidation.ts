@@ -36,7 +36,7 @@ export function googleAdsCharLength(text: string): number {
 }
 
 const FACTUAL_CLAIM_REGEX =
-  /(?:\b\d+(?:[.,]\d+)?\s*(?:%|kr\.?|dkk|eur|usd|\$|€|års|år|timer|dage|stjerner)\b|\bgaranti\b|\bcertificeret\b|\bstatsautoriseret\b|\bbedst i test\b|\b#1\b|\bguaranteed\b|\bcertified\b|\bfree\b|\bgratis\b)/i;
+  /(?:\b\d+(?:[.,]\d+)?\s*(?:%|kr\.?|dkk|eur|usd|\$|€|års|år|timer|dage|stjerner)\b|\bgaranti\b|\bcertificeret\b|\bstatsautoriseret\b|\bbedst i test\b|\b#1\b|\bguaranteed\b|\bcertified\b|\bfree\b|\bgratis\b|\buforpligtende\b|\buden binding\b|\bno obligation\b|\bnon-binding\b)/i;
 
 type Finding = Omit<ValidationFinding, 'id' | 'rule_version'>;
 const withId = (f: Finding): ValidationFinding => ({ ...f, id: `val_${sha256Hex(`${f.layer}:${f.entity_id}:${f.field}:${f.rule_id}:${f.explanation}`).slice(0, 12)}`, rule_version: VALIDATOR_VERSION });

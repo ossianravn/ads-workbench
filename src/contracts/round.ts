@@ -2,15 +2,30 @@ import { z } from 'zod';
 import { RsaAssetLineSchema } from './campaign.ts';
 import { IdSchema, RefSchema, RevisionSchema } from './common.ts';
 
-/** Whether a search fits what the client sells. The host judges it; everything else in a round is counted. */
+const CampaignIdSchema = z.string().regex(/^\d+$/);
+
+/** Whether a search comes from someone the campaign is meant to reach. The host judges it; everything else in a round is counted. */
 export const RoundJudgmentSchema = z.object({
   search: z.string().min(1).optional().describe('One search, exactly as listed.'),
   words: z.string().min(1).optional().describe('Words that settle every search containing them in this order, for example "til leje". A judgment of a single search, or of more words, wins over it.'),
-  fits: z.boolean().describe('Would someone who searches this buy what the business profile says the client sells? A conversion does not make a search fit.'),
-  reason: z.string().min(1).describe('One short sentence in the user\'s language. It is shown on the page.'),
+  fits: z.boolean().describe('Is someone who searches this among the people the campaign is meant to reach? A conversion does not make a search fit.'),
+  reason: z.string().min(1).describe('Who searches this and what they want, in the user\'s language and in a few words that make sense to someone who never saw the search: "Wants to buy a bicycle, not have one repaired". It is shown on the page.'),
+  campaign_ids: z.array(CampaignIdSchema).min(1).optional().describe('Only when the same search is right in one campaign and wrong in another: the campaigns this judgment holds for. There it wins over a judgment without campaign_ids.'),
   ad_group_id: z.string().regex(/^\d+$/).optional().describe('For a search that fits: the ad group with the same intention, when it is not the one that showed the ad.'),
 }).strict().refine((j) => (j.search === undefined) !== (j.words === undefined), { message: 'Give either search or words.' });
 export type RoundJudgment = z.infer<typeof RoundJudgmentSchema>;
+
+/** Who a campaign is meant to reach. Every new keyword and block stands on it, and an account can have campaigns for different people. */
+export const CampaignPurposeSchema = z.object({
+  campaign_ids: z.array(CampaignIdSchema).min(1),
+  reaches: z.string().min(1).max(120).describe('The people the campaign is meant to reach, in the user\'s language and words: "Cyclists who need a repair". It is shown on the page.'),
+  confirmed: z.boolean().describe('True only when the user has said it or agreed to it. What names, pages and ads suggest is a guess: false.'),
+}).strict();
+export interface CampaignPurpose {
+  campaign_id: string;
+  reaches: string;
+  confirmed: boolean;
+}
 
 /** An ad the host writes for an ad group the round asks about. */
 export const NewAdSchema = z.object({
@@ -53,6 +68,8 @@ export interface RoundChange {
   searches: string[];
   /** Pausing a keyword, or blocking something that has brought a conversion, is never part of "yes to all". */
   ask_first: boolean;
+  /** A keyword or a block in a campaign the user has not said who is for. Not part of "yes to all" either. */
+  purpose_open?: true;
   /**
    * For pause_keyword: the match type it has, the narrower one that takes over, if any, and one the campaign already
    * has and keeps. `others` is what the rest of Search of the same kind (brand or not) spent and brought, to hold it against.
@@ -67,6 +84,8 @@ export interface RoundChange {
     final_url: string;
     replaces: { ad_id: string; why: 'clearly_worse' | 'weakest_after_four_weeks'; figures: Figures; headlines: string[] } | null;
     remarks: string[];
+    /** Texts with a claim the business profile has no proof for. */
+    unproven?: string[];
   };
   /** For swap_text: a text that does worse than the one it takes turns with, in several ads at once. */
   shared_text?: { field: 'HEADLINE' | 'DESCRIPTION'; position: string; ads: number; better: string };
@@ -113,6 +132,7 @@ export const AdsRoundInputSchema = z.discriminatedUnion('action', [
     action: z.literal('judge'),
     ...base,
     round_ref: RoundRefSchema,
+    campaign_purposes: z.array(CampaignPurposeSchema).default([]),
     judgments: z.array(RoundJudgmentSchema).default([]),
     new_ads: z.array(NewAdSchema).default([]),
     leave_out: z.array(z.string().min(1)).default([]).describe('Ids of suggestions that make no sense, for example a phrase of words that only happen to stand together.'),
@@ -142,7 +162,8 @@ export const AdsRoundWireSchema = z.object({
   snapshot_id: IdSchema.optional().describe('start: a snapshot of the round recipes for 28 whole days (required).'),
   profile_ref: RefSchema.optional().describe('start: the business profile that says what the client sells (required).'),
   round_ref: RoundRefSchema.optional().describe('judge, page, answer: the round and the revision you read (required).'),
-  judgments: z.array(RoundJudgmentSchema).optional().describe('judge: which searches fit what the client sells. Judge by what the person wants, never by the figures. Earlier rounds\' judgments are kept.'),
+  campaign_purposes: z.array(CampaignPurposeSchema).optional().describe('judge: who each campaign in campaigns is meant to reach. Say it before you judge the searches. Remembered for later rounds.'),
+  judgments: z.array(RoundJudgmentSchema).optional().describe('judge: which searches come from people the campaign is meant to reach. Judge by what the person wants, never by the figures. Earlier rounds\' judgments are kept.'),
   new_ads: z.array(NewAdSchema).optional().describe('judge: ads for the ad groups in ads.to_write. They replace the ones you sent earlier for the same ad group.'),
   leave_out: z.array(z.string().min(1)).optional().describe('judge: ids of suggestions that make no sense. They are not suggested again.'),
   accept_all: z.boolean().optional().describe('answer: the user said yes to everything. Suggestions marked ask_first are not part of it; ask about each and put its number in accept.'),
@@ -156,7 +177,9 @@ export interface RoundBody {
   snapshot_id: string;
   profile_ref: { id: string; revision: number };
   previous_round_id: string | null;
-  /** Every judgment so far, also from earlier rounds: what a client sells does not change from week to week. */
+  /** Who the campaigns are meant to reach, also from earlier rounds. Missing in rounds saved before it was asked. */
+  campaign_purposes?: CampaignPurpose[];
+  /** Every judgment so far, also from earlier rounds: what people mean by a search does not change from week to week. */
   judgments: RoundJudgment[];
   left_out: string[];
   keyword_datasets: string[];

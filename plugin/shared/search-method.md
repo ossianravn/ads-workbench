@@ -44,16 +44,20 @@ Off. It lets Google show ads on searches the keywords do not cover, and Google t
 
 ## The weekly round
 
-Every week `ads_round` reads the last 28 days. It sorts what people searched for and compares the ads. You judge whether a search fits what the client sells, and you write the new ads; the tool counts.
+Every week `ads_round` reads the last 28 days. It sorts what people searched for and compares the ads. You judge whether a search comes from the people its campaign is meant to reach, and you write the new ads; the tool counts.
+
+### Who each campaign is for
+
+Every new keyword and every block stands on it, so it is settled first, per campaign and never for the whole client at once: one campaign can be for people who want to buy a bicycle and the next for those who need one repaired. The page the ads lead to, the keywords, the name and the ads' own texts suggest an answer. The user confirms it once, and later rounds remember it. The same search can then be blocked in one campaign and become a keyword in another.
 
 ### Searches
 
 | Suggestion | When |
 | --- | --- |
-| Add as exact | It fits, and has 10 clicks, or a conversion that came through a broad or one-word keyword. One that a precise keyword already catches waits for 10 clicks |
+| Add as exact | It comes from the campaign's people, and has 10 clicks, or a conversion that came through a broad or one-word keyword. One that a precise keyword already catches waits for 10 clicks |
 | Add as phrase | Three or more fitting searches share the same two to four words, and few searches that do not fit contain them |
-| Block | It does not fit. Words that settle three or more searches become one phrase block, unless a search that fits or one of the client's own keywords contains them |
-| Narrow or pause a keyword | It is broad, or one general word as phrase. This is where most wasted money comes from: pausing one such keyword does more than blocking its searches one by one |
+| Block | It comes from other people. It is blocked only in the campaigns where that is so. Words that settle three or more searches become one phrase block, unless a search that fits there or one of the client's own keywords contains them |
+| Narrow or pause a keyword | It is broad, or one general word as phrase. This is where most wasted money comes from: pausing one such keyword does more than blocking its searches one by one. A broad keyword whose conversions cost less than the rest is left alone until its good searches are keywords |
 | Watch | It fits, but has too few clicks to act on |
 
 Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision. A wide keyword can bring many of the conversions at a normal price: show its share of them and its cost per conversion next to the searches it wastes money on, add the good searches as keywords first, and pause it when they have taken over.
@@ -77,7 +81,7 @@ Only ad groups with enough traffic are compared (5 conversions or 350 clicks in 
 
 ### Answers
 
-- The user says yes or no by number. "Yes to all" never includes what has to be asked about by itself.
+- The user says yes or no by number. "Yes to all" never includes what has to be asked about by itself, or a keyword or block in a campaign nobody has confirmed who is for.
 - A no is remembered and not suggested again. A yes is looked up in the account the week after: what is there is followed for four weeks, and what is not is suggested again.
 - Accepted changes become files for Google Ads Editor. Pausing an ad, and changing one text in many ads, is done by hand.
 

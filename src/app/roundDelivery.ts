@@ -6,12 +6,13 @@ import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.t
 import type { SnapshotBody } from '../contracts/evidence.ts';
 import type { AdsRoundInput, RoundAnswer, RoundBody, RoundChange } from '../contracts/round.ts';
 import { overviewWords, type OverviewWords } from '../domain/overviewText.ts';
-import { acceptAll, withAnswers, type AnswerState } from '../domain/roundAnswers.ts';
+import { acceptAll, withAnswers, type AnsweredChange, type AnswerState } from '../domain/roundAnswers.ts';
 import { roundFiles, type ManualStep } from '../domain/roundExport.ts';
 import { roundPage } from '../domain/roundPage.ts';
 import { roundText, type RoundText } from '../domain/roundText.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import { accountOnPage } from './overviewService.ts';
+import type { RoundCampaign } from './roundCampaigns.ts';
 import type { RoundView } from './roundFacts.ts';
 
 type AnswerInput = Extract<AdsRoundInput, { action: 'answer' }>;
@@ -40,15 +41,15 @@ function gapsOf(view: RoundView, t: RoundText, words: OverviewWords): string[] {
   const { facts, ads } = view;
   const unwritten = ads.to_write.reduce((n, g) => n + g.step.write - g.written, 0);
   return [
-    ...(facts.coverage.spent > 0 ? [t.gaps.coverage(words.money(facts.coverage.seen), words.money(facts.coverage.spent))] : []),
+    ...(facts.coverage.spent > 0 ? [t.gaps.coverage(words.money(facts.coverage.seen))] : []),
     ...(view.to_judge.length > 0 ? [t.gaps.to_judge(view.to_judge.length)] : []),
-    ...(view.watch.length > 0 ? [t.gaps.watch(view.watch.length)] : []),
     ...(view.held_back > 0 ? [t.gaps.held_back(view.held_back)] : []),
     ...(view.unchecked > 0 ? [t.gaps.unchecked(view.unchecked)] : []),
     ...(view.follow_up.check ? [t.gaps.follow_up] : []),
     ...(unwritten > 0 ? [t.gaps.unwritten(unwritten)] : []),
     ...(!ads.compared ? [t.gaps.no_ads] : !ads.small_compared ? [t.gaps.small_ads] : []),
     ...(!view.researches.some((r) => r.used) ? [t.gaps.no_research] : []),
+    t.gaps.conversions,
     words.t.late,
   ];
 }
@@ -57,6 +58,13 @@ function byHand({ kind, number, change: c }: ManualStep): Record<string, unknown
   const at = { kind, number, campaigns: c.places.map((p) => p.campaign), ...(c.places[0]!.ad_group ? { ad_group: c.places[0]!.ad_group } : {}) };
   if (kind === 'pause_ad') return { ...at, pause_ad_id: c.ad!.replaces!.ad_id, headlines: c.ad!.replaces!.headlines };
   return kind === 'swap_text' ? { ...at, replace: c.text, with: c.shared_text!.better, ads: c.shared_text!.ads } : { ...at, change: c.text };
+}
+
+/** The campaigns the round would add searches to as keywords, or block them in. Whom they are for decides whether that is right. */
+function audiencesOf(answered: AnsweredChange[], campaigns: RoundCampaign[]): RoundCampaign[] {
+  const onSearches = answered.filter(({ change: c }) => /^(add|block)_/.test(c.kind) && c.monthly_searches === undefined);
+  const touched = new Set(onSearches.flatMap((a) => a.change.places.map((p) => p.campaign_id)));
+  return campaigns.filter((c) => touched.has(c.campaign_id));
 }
 
 /** Draws the round as a page and, once the user has answered, writes the accepted changes as files for Google Ads Editor. */
@@ -69,7 +77,7 @@ export function deliverRound(ws: WorkspaceDb, round: RecordEnvelope<RoundBody>, 
   const delivery = round.body.answers.length > 0 ? roundFiles(answered) : null;
   const page = roundPage({
     language: input.language, account: name, source_mode: snap.source_mode, window: view.facts.window, words, text,
-    spend: { total: view.facts.coverage.spent, ...view.spend },
+    total: view.facts.total, seen: view.facts.coverage.seen, audiences: audiencesOf(answered, view.audiences.campaigns),
     answered, follow_up: view.follow_up.changes, wide: view.wide, homeless: view.homeless, delivery, gaps: gapsOf(view, text, words),
   });
 
@@ -86,6 +94,9 @@ export function deliverRound(ws: WorkspaceDb, round: RecordEnvelope<RoundBody>, 
   const numbers = (state: AnswerState) => answered.filter((a) => a.state === state).map((a) => a.number);
   const open = numbers('open');
   const askFirst = answered.filter((a) => a.state === 'open' && a.change.ask_first).map((a) => a.number);
+  // One answer about a campaign settles all its keywords and blocks, so these are not asked about one at a time.
+  const onAGuess = answered.filter((a) => a.state === 'open' && a.change.purpose_open);
+  const toConfirm = audiencesOf(onAGuess, view.audiences.campaigns).filter((c) => !c.confirmed);
   return okEnvelope({
     workspace_id: ws.workspaceId,
     request_id: input.request_id,
@@ -96,13 +107,15 @@ export function deliverRound(ws: WorkspaceDb, round: RecordEnvelope<RoundBody>, 
       round_ref: { id: round.id, revision: round.revision },
       page_path: saved.path,
       page_url: pathToFileURL(saved.path).href,
-      answers: { accepted: numbers('accepted'), declined: numbers('declined'), open, ask_first: askFirst },
+      answers: { accepted: numbers('accepted'), declined: numbers('declined'), open, ask_first: askFirst, ...(onAGuess.length > 0 ? { after_confirm: onAGuess.map((a) => a.number) } : {}) },
+      ...(toConfirm.length > 0 ? { confirm_campaigns: toConfirm } : {}),
       files,
       by_hand: (delivery?.by_hand ?? []).map(byHand),
     },
     refs: [{ record_id: round.id, revision: round.revision }, { artifact_id: saved.artifact_id }],
     limitations: files.length > 0 ? ['The files use the column names of Google Ads Editor, but an import has not been tried. Look the first one over in Editor before posting.'] : [],
     next_actions: [
+      ...(toConfirm.length > 0 ? [{ action: 'ads_round(judge, campaign_purposes)', reason: `Ask the user first whether confirm_campaigns says who these campaigns are meant to reach, and whether any of them should reach others too. Name each campaign and its people in the question. Save the answer with confirmed: true, judge again what it changes, and draw the page anew. Until then ${onAGuess.length} suggestion(s) stand on a guess and are not part of "yes to all".` }] : []),
       ...(open.length > 0 ? [{ action: 'ads_round(answer)', reason: `Show the page and ask for a yes or no by number.${askFirst.length > 0 ? ` Ask about ${askFirst.join(', ')} one at a time, with the figures: they are never part of "yes to all".` : ''}` }] : []),
       ...(files.length > 0 ? [{ action: 'import in Google Ads Editor', reason: 'The user does this. First what is in by_hand, because Google runs at most three active ads in an ad group; then they import the files, look them over and post them. The next round checks what reached the account.' }] : []),
     ],

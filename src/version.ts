@@ -49,7 +49,8 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   wide_keywords: '1.0.0',
   round_ads: '1.0.0',
   new_ads: '1.0.0',
-  ad_pages: '1.0.0',
+  ad_pages: '1.1.0',
+  campaign_pages: '1.0.0',
   keyword_results: '1.0.0',
 };
 

@@ -3,20 +3,21 @@ import type { SnapshotBody } from '../contracts/evidence.ts';
 import { AppError } from '../contracts/errors.ts';
 import type { KeywordEvidence } from '../contracts/planning.ts';
 import type { AccountProfileBody } from '../contracts/profile.ts';
-import type { Figures, RoundBody, RoundPlace } from '../contracts/round.ts';
+import type { Figures, RoundBody, RoundChange, RoundPlace } from '../contracts/round.ts';
 import { num, str, type Row } from '../domain/controlMath.ts';
 import { namesBrand } from '../domain/overviewFacts.ts';
 import { ROUND_RECIPE_IDS } from '../domain/recipesRound.ts';
 import type { KeywordQuestion } from '../domain/recipesMethod.ts';
 import { adsStillWanted, alreadyStopped, settledBy } from '../domain/roundAnswers.ts';
 import { sortIntoPiles, type Opportunity, type Piles } from '../domain/roundPiles.ts';
-import { enoughToActOn, fitLookup, groupByWords, readKeywords, readSearches, sumFigures, type RoundSearch, type RunningKeyword, type WordGroup } from '../domain/roundSearches.ts';
+import { enoughToActOn, fitLookup, groupByWords, judgedSearches, readKeywords, readSearches, sumFigures, type RoundSearch, type RunningKeyword, type WordGroup } from '../domain/roundSearches.ts';
 import { keywordKey, type AccountKeyword } from '../domain/searchMethod.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import { accountAdGroups, askForAccountKeywords, lookUpAccountKeywords } from './accountKeywords.ts';
 import type { AppContext } from './context.ts';
 import { KEYWORD_RECIPE } from './keywordDataset.ts';
 import { viewAds, type AdsView } from './roundAdFacts.ts';
+import { viewCampaigns, type CampaignsView } from './roundCampaigns.ts';
 import { viewFollowUp, type FollowUpView } from './roundFollowUp.ts';
 
 const DAYS = 28;
@@ -38,6 +39,8 @@ export interface RoundFacts {
   newAdRows: Row[] | null;
   /** What Search cost in all, and what the searches in this round cost. The rest went to searches that are keywords already, to cheaper ones and to searches so few people make that Google does not name them. */
   coverage: { spent: number; seen: number };
+  /** What the Search campaigns cost and brought. */
+  total: Figures;
   limitations: string[];
 }
 
@@ -71,7 +74,7 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
   else if (!newAdRows) limitations.push('new_ads was not collected, so it is not known which ads are younger than four weeks. An ad is only swapped where the difference is clear.');
   const inScope = (r: Row) => !snap.body.scope.campaign_ids?.length || snap.body.scope.campaign_ids.includes(str(r['campaign.id']));
   const searchCampaigns = campaigns.filter((r) => str(r['campaign.advertising_channel_type']) === 'SEARCH' && inScope(r)).map((r) => ({ brand: namesBrand(str(r['campaign.name'])), clicks: num(r['metrics.clicks']), cost: num(r['metrics.cost_micros']) / 1e6, conversions: num(r['metrics.conversions']) }));
-  const spent = sumFigures(searchCampaigns).cost;
+  const total = sumFigures(searchCampaigns);
 
   const names = new Map(campaigns.map((r) => [str(r['campaign.id']), str(r['campaign.name'])]));
   const searches = readSearches([...byCost, ...(byConversions ?? [])], names);
@@ -87,7 +90,8 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
     searchLike: (id) => (names.has(id) ? sumFigures(searchCampaigns.filter((c) => c.brand === namesBrand(names.get(id)!))) : null),
     adRows,
     newAdRows,
-    coverage: { spent, seen: sumFigures(searches).cost },
+    coverage: { spent: total.cost, seen: sumFigures(searches).cost },
+    total,
     limitations,
   };
 }
@@ -126,43 +130,54 @@ export interface RoundView extends Piles {
   follow_up: FollowUpView;
   ads: AdsView;
   researches: RoundResearch[];
+  /** Who each campaign is meant to reach, which is what the blocks stand on. */
+  audiences: CampaignsView;
   /** Searches nobody has judged: those with enough to act on first, then the most expensive. */
   to_judge: RoundSearch[];
   /** The most expensive wide keywords whose own text nobody has judged. */
   keywords_to_judge: string[];
   /** Words that many of them share, so one judgment can settle several. */
   shared_words: WordGroup[];
-  /** What the searches in this round cost, by what the judgments say. */
-  spend: { fits: number; does_not_fit: number; not_judged: number };
   not_checked: string[];
   /** Suggestions nobody has held against the account's own keywords. */
   unchecked: number;
   account_check: ReturnType<typeof askForAccountKeywords> | null;
 }
 
+/** Blocks that are only needed if a keyword is kept come last, one keyword at a time, so the numbers of each part follow on. */
+function numberedOrder(changes: RoundChange[]): RoundChange[] {
+  const now = changes.filter((c) => !c.only_if_kept);
+  const place = (c: RoundChange) => now.findIndex((n) => n.id === c.only_if_kept);
+  return [...now, ...changes.filter((c) => c.only_if_kept).sort((a, b) => place(a) - place(b))];
+}
+
 /** Everything one round says about the searches, from the snapshot and the judgments so far. */
-export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'judgments' | 'left_out' | 'keyword_datasets' | 'new_ads' | 'declined' | 'accepted_before'>): RoundView {
+export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'campaign_purposes' | 'judgments' | 'left_out' | 'keyword_datasets' | 'new_ads' | 'declined' | 'accepted_before'>): RoundView {
   const facts = readRoundFacts(ws, snap);
   const follow_up = viewFollowUp(ctx, ws, snap, round.accepted_before, facts);
   const settled = settledBy(follow_up.changes);
   const silent = new Set([...round.left_out, ...round.declined.map((d) => d.id), ...settled.map((c) => c.id)]);
   // A keyword on its way into the account counts as one it has.
   const onTheirWay = settled.flatMap((c): AccountKeyword[] => (c.kind === 'add_exact' || c.kind === 'add_phrase' ? [{ ...c.places[0]!, text: c.text, match_type: c.kind === 'add_exact' ? 'EXACT' : 'PHRASE' }] : []));
+  // Keywords change from week to week, so an answer from before this round's figures does not count.
+  const { customer_id: customerId } = snap.body.scope;
+  const since = snap.body.started_at;
+  for (const place of accountAdGroups(ws, customerId, since)) if (!facts.adGroups.has(place.ad_group_id)) facts.adGroups.set(place.ad_group_id, place);
   const fitOf = fitLookup(round.judgments, profile);
+  // A search can be sent to an ad group in a campaign no search came in through. Whom that one is for has to be confirmed as well.
+  const sentTo = round.judgments.flatMap((j) => facts.adGroups.get(j.ad_group_id ?? '')?.campaign_id ?? []);
+  const audiences = viewCampaigns(ctx, ws, snap, facts.campaigns, [...facts.searches.flatMap((s) => s.places.map((p) => p.campaign_id)), ...sentTo], round.campaign_purposes ?? []);
+  const confirmed = new Set(audiences.campaigns.filter((c) => c.confirmed).map((c) => c.campaign_id));
   const researches = roundResearches(ws, round.keyword_datasets);
   const opportunities = readOpportunities(ws, facts.searches, round.keyword_datasets);
   if (round.keyword_datasets.length === 0) facts.limitations.push('No keyword research is named for this account, so good searches it does not show ads on are not looked for.');
-  const sort = (accountKeywords: AccountKeyword[]) => sortIntoPiles({ ...facts, opportunities, accountKeywords: [...accountKeywords, ...onTheirWay], fitOf, silent, stopped: alreadyStopped(settled) });
+  const sort = (accountKeywords: AccountKeyword[]) => sortIntoPiles({ ...facts, opportunities, accountKeywords: [...accountKeywords, ...onTheirWay], fitOf, purposeOpen: (id) => !confirmed.has(id), silent, stopped: alreadyStopped(settled) });
   const asks = (p: Piles): KeywordQuestion[] => [
     ...p.changes.flatMap((c): KeywordQuestion[] => (c.kind === 'block_phrase' ? [{ words: c.text, campaign_ids: c.places.map((place) => place.campaign_id) }] : c.kind === 'block_exact' ? [] : [c.text])),
     ...p.homeless.map((o) => o.keyword),
   ];
 
   // What the account already has is looked up only for what would be suggested: a keyword it has is taken out, and so is a block that would stop one.
-  // Keywords change from week to week, so an answer from before this round's figures does not count.
-  const { customer_id: customerId } = snap.body.scope;
-  const since = snap.body.started_at;
-  for (const place of accountAdGroups(ws, customerId, since)) if (!facts.adGroups.has(place.ad_group_id)) facts.adGroups.set(place.ad_group_id, place);
   const first = sort([]);
   const piles = sort(lookUpAccountKeywords(ws, customerId, asks(first), since).found);
   const { unchecked } = lookUpAccountKeywords(ws, customerId, asks(piles), since);
@@ -170,12 +185,12 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
   const unknown = [...new Set(round.judgments.flatMap((j) => (j.fits && j.ad_group_id && !facts.adGroups.has(j.ad_group_id) ? [j.ad_group_id] : [])))];
   if (unknown.length > 0) facts.limitations.push(`No ad group ${unknown.join(', ')} turned up among the account's searches and keywords in this round, so those searches are put where the ad was shown. Use an id from ad_groups, or import an answer to account_keywords that holds the ad group.`);
 
-  const costOf = (fits: boolean | null) => sumFigures(facts.searches.filter((s) => (fitOf(s.search)?.fits ?? null) === fits)).cost;
-  const to_judge = facts.searches.filter((s) => fitOf(s.search) === null).sort((a, b) => Number(enoughToActOn(b)) - Number(enoughToActOn(a)) || b.conversions - a.conversions || b.cost - a.cost);
+  const to_judge = judgedSearches(facts.searches, fitOf).filter((j) => j.fit === null).map((j) => j.s).sort((a, b) => Number(enoughToActOn(b)) - Number(enoughToActOn(a)) || b.conversions - a.conversions || b.cost - a.cost);
   const ads = viewAds(ctx, ws, snap, { profile, ...facts, fitOf, newAds: round.new_ads, stillWanted: adsStillWanted(follow_up.changes), busy: new Set(settled.filter((c) => c.kind === 'new_ad').map((c) => c.places[0]!.ad_group_id)), silent });
   return {
     ...piles,
-    changes: [...piles.changes, ...ads.changes],
+    changes: numberedOrder([...piles.changes, ...ads.changes]),
+    audiences,
     ads,
     facts,
     follow_up,
@@ -183,7 +198,6 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
     to_judge,
     keywords_to_judge: [...new Set(piles.wide.slice(0, MOST_WIDE).filter((k) => k.advice === 'unknown').map((k) => keywordKey(k.text)))],
     shared_words: groupByWords(to_judge, 1, 3, 3).sort((a, b) => b.cost - a.cost || b.words.length - a.words.length),
-    spend: { fits: costOf(true), does_not_fit: costOf(false), not_judged: costOf(null) },
     not_checked: [...(unchecked.length > 0 ? [`Whether ${unchecked.length} of the suggestions clash with keywords the account already has. Follow account_check.`] : []), ...(ads.compared && !ads.small_compared ? ['The ads in ad groups with too little traffic to compare ads in. They can only be judged together, by the texts they share, and that takes an ad_text_performance answer for the whole account.'] : [])],
     unchecked: unchecked.length,
     account_check: unchecked.length > 0 ? askForAccountKeywords(ctx, snap.body.scope, unchecked) : null,

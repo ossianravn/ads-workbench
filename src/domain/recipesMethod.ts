@@ -94,13 +94,24 @@ export const METHOD_RECIPES: Record<string, RecipeDefinition> = {
       `SELECT campaign.id, ad_group.id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ${METRIC_FIELDS} FROM keyword_view WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND ad_group_criterion.status IN ('ENABLED', 'PAUSED') AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC`,
   }),
   // The page an ad group's ads lead to. The ads themselves hold it in a list, which many tools leave out.
+  // Google refuses a condition on the campaign's type or status in this view.
   ad_pages: methodRecipe('ad_pages', {
     resource: 'landing_page_view',
     dimensions: ['campaign.id', 'ad_group.id', 'landing_page_view.unexpanded_final_url'],
     metrics: [{ name: 'metrics.clicks', unit: 'count' }],
     grain_keys: ['ad_group.id', 'landing_page_view.unexpanded_final_url'],
     compileQuery: ({ window, campaignIds }) =>
-      `SELECT campaign.id, ad_group.id, landing_page_view.unexpanded_final_url, metrics.clicks FROM landing_page_view WHERE campaign.advertising_channel_type = 'SEARCH' AND metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.clicks DESC`,
+      `SELECT campaign.id, ad_group.id, landing_page_view.unexpanded_final_url, metrics.clicks FROM landing_page_view WHERE metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.clicks DESC`,
+  }),
+  // Where each campaign sends people: the best sign in the account of who it is meant to reach.
+  campaign_pages: methodRecipe('campaign_pages', {
+    resource: 'landing_page_view',
+    dimensions: ['campaign.id', 'landing_page_view.unexpanded_final_url'],
+    metrics: [{ name: 'metrics.clicks', unit: 'count' }],
+    grain_keys: ['campaign.id', 'landing_page_view.unexpanded_final_url'],
+    imposed_limit: 50,
+    compileQuery: ({ window, campaignIds }) =>
+      `SELECT campaign.id, landing_page_view.unexpanded_final_url, metrics.clicks FROM landing_page_view WHERE metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.clicks DESC LIMIT 50`,
   }),
 };
 

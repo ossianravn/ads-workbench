@@ -15,7 +15,7 @@ description: Plan a new Google Ads Search campaign or ad group, from the keyword
    - Core Editor export supports average-daily Search budgets and `MANUAL_CPC`, `MAXIMIZE_CLICKS`, `MAXIMIZE_CONVERSIONS` (optional target CPA), and `MAXIMIZE_CONVERSION_VALUE` (optional target ROAS).
    - Keep historical metrics, provider forecasts, and business scenarios distinctly labeled.
    - Pair automated bidding proposals with conversion-goal mapping and tracking readiness.
-6. Show the proposal before building anything:
+6. Show the proposal before building anything. Open with what it is, what the user gets out of it and the one or two decisions you need, each with your recommendation. Someone who was not in this conversation has to be able to follow it: use Google's own terms in their language, explain a match type or a column the first time it appears, and leave the details to the tables. It covers:
    - the campaign type and why, the daily budget, and how you will know it works
    - one table per ad group: keyword, match type, searches a month, price per click, why. Name the currency of the price.
    - the page each ad group uses, the three ad angles, and the searches blocked from day one

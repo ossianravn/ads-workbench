@@ -60,7 +60,8 @@ interface Answer {
 }
 interface Delivered {
   page_path: string;
-  answers: Record<'accepted' | 'declined' | 'open' | 'ask_first', number[]>;
+  answers: Record<'accepted' | 'declined' | 'open' | 'ask_first', number[]> & { after_confirm?: number[] };
+  confirm_campaigns?: Array<{ campaign: string; reaches: string }>;
   files: Array<{ file_name: string; path: string; rows: number }>;
   by_hand: Array<{ kind: string; pause_ad_id?: string }>;
 }
@@ -104,23 +105,36 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     const body = { ...demo, account: { ...demo.account!, customer_id: SCOPE.customer_id, connection_id: SCOPE.connection_id, manager_path: [SCOPE.customer_id], login_customer_id: undefined }, business_unit: { ...demo.business_unit, account_ids: [SCOPE.customer_id], campaign_ids: undefined } };
     await ok('ads_profile', { action: 'upsert', profile: { id: PROFILE.id, expected_revision: 0, scope: SCOPE, source_mode: 'imported', evidence_refs: [], body: JSON.parse(JSON.stringify(body)) } });
 
-    let first = await judge(await start(weeks(-1), ANSWERS), { judgments: JUDGMENTS });
+    const reaches = 'Virksomheder, der skal bruge en revisor';
+    let first = await judge(await start(weeks(-1), ANSWERS), { judgments: JUDGMENTS, campaign_purposes: [{ campaign_ids: ['11'], reaches, confirmed: false }] });
     for (const q of first.ads.ad_check!.queries) await bring(q, q.import.mapping.recipe_id === 'ad_pages' ? [{ 'campaign.id': '11', 'adGroup.id': '101', 'landingPageView.unexpandedFinalUrl': 'https://example.dk/regnskab', 'metrics.clicks': '10' }] : [headline('1011', 'Årsregnskab til tiden', [300, 4000, 20]), headline('1013', 'Velkommen til os', [250, 4000, 3])]);
     for (const q of first.account_check!.queries) await bring(q, []);
     first = await judge(first, { new_ads: [{ ad_group_id: '101', angle: 'Prisen', reason: 'Mange spørger til prisen', headlines: ['Kend prisen på forhånd', 'Se hvad det koster', 'Book et møde'].map((text) => ({ text })), descriptions: ['Vi laver regnskabet, så du kan passe forretningen.', 'Ring og hør, hvad det koster for dig.'].map((text) => ({ text })) }] });
-    assert.deepEqual(listed(first), ['1 pause_keyword regnskab', '2 pause_keyword revisor hjælp', '3 add_exact pris på årsregnskab', '4 block_exact regnskab kursus', '5 block_exact revisor elev løn', '6 block_exact gratis regnskabsprogram', '7 new_ad Prisen'], 'Signs Google refuses in a keyword are left out of it');
+    assert.deepEqual(listed(first), ['1 pause_keyword regnskab', '2 pause_keyword revisor hjælp', '3 add_exact pris på årsregnskab', '4 block_exact regnskab kursus', '5 block_exact revisor elev løn', '6 new_ad Prisen', '7 block_exact gratis regnskabsprogram'], 'What is only needed if a keyword stays comes last. Signs Google refuses in a keyword are left out of it');
     assert.deepEqual(first.changes[0]!.keyword, { match_type: 'PHRASE', becomes: null, already_has: null, rest_of_search: { clicks: 800, cost: 12_000, conversions: 40, holds: 'everything else in the Search campaigns without brand' } }, 'What the rest of Search brings, to hold the keyword against');
 
     // The page before the answers: no block that is only needed if the keyword stays is counted.
     const page = await ok<Delivered>('ads_round', { action: 'page', round_ref: first.round_ref, language: 'da' });
     const html = readFileSync(page.page_path, 'utf8');
-    assert.match(html, /6 forslag til ugens runde/);
-    assert.match(html, /40\s% af forbruget og 20\s% af konverteringerne/);
-    assert.match(html, /Kun hvis “regnskab” beholdes/);
-    assert.match(html, /Har givet en konvertering/);
+    assert.match(html, /6 forslag til jeres Google-annoncer/);
+    assert.match(html, /En konvertering kostede 800\skr\. På de øvrige søgeannoncer kostede den 300\skr\./);
+    assert.match(html, /Søgeordet gav 10 konverteringer, 20\s% af alle på søgeannoncerne/);
+    assert.match(html, /Hvis I beholder “regnskab” med sætningsmatch[\s\S]*Siger I nej til nr\. 1/);
+    assert.match(html, /Gav 1 konvertering\. Sig nej, hvis det var en rigtig kunde/);
+    assert.doesNotMatch(html, /\.\.(?!\.)/, 'An amount ends in "kr.", and the sentence with it');
     assert.equal(/<p class="eyebrow">([^<]+)/.exec(html)![1]!.replace('&amp;', '&'), demo.account!.name, 'The client\'s name from the profile, not the account number');
-    assert.doesNotMatch(html, /<script|Siden sidste runde/);
+    assert.doesNotMatch(html, /<script|Siden sidst/);
     assert.deepEqual([page.answers.ask_first, page.files], [[1, 2, 5], []]);
+
+    // Nobody has said yet who the campaign is for, so the page asks that first, and "yes to all" leaves out what stands on it.
+    assert.ok(html.indexOf('Er det de rigtige målgrupper?') < html.indexOf('Søgeord, der rammer for bredt') && html.includes(reaches));
+    assert.deepEqual([page.answers.after_confirm, page.confirm_campaigns!.map((c) => [c.campaign, c.reaches])], [[3, 4, 5], [['Regnskab', reaches]]]);
+    const early = await ok<Delivered & Answer>('ads_round', { action: 'answer', round_ref: first.round_ref, language: 'da', accept_all: true });
+    assert.deepEqual(early.answers.accepted, [6]);
+    first = await judge({ ...first, round_ref: early.round_ref }, { campaign_purposes: [{ campaign_ids: ['11'], reaches, confirmed: true }] });
+    const agreed = await ok<Delivered>('ads_round', { action: 'page', round_ref: first.round_ref, language: 'da' });
+    assert.equal(agreed.confirm_campaigns, undefined);
+    assert.doesNotMatch(readFileSync(agreed.page_path, 'utf8'), /Er det de rigtige målgrupper/);
 
     const answer = { action: 'answer', round_ref: first.round_ref, language: 'da' };
     assert.match(await refused({ ...answer, accept: [8] }), /no number 8/);
@@ -129,10 +143,10 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
 
     // Yes to all leaves out what has to be asked about by itself. Keeping a keyword brings up the blocks it needs.
     const all = await ok<Delivered & Answer>('ads_round', { ...answer, accept_all: true });
-    assert.deepEqual(all.answers, { accepted: [3, 4, 7], declined: [], open: [1, 2, 5], ask_first: [1, 2, 5] });
+    assert.deepEqual(all.answers, { accepted: [3, 4, 6], declined: [], open: [1, 2, 5], ask_first: [1, 2, 5] });
     const kept = await ok<Delivered & Answer>('ads_round', { ...answer, round_ref: all.round_ref, accept: [2], decline: [{ number: 1, reason: 'Det er vores vigtigste ord' }, { number: 5 }] });
-    assert.deepEqual(kept.answers.open, [6]);
-    const done = await ok<Delivered & Answer>('ads_round', { ...answer, round_ref: kept.round_ref, accept: [6] });
+    assert.deepEqual(kept.answers.open, [7]);
+    const done = await ok<Delivered & Answer>('ads_round', { ...answer, round_ref: kept.round_ref, accept: [7] });
     assert.deepEqual(done.answers, { accepted: [2, 3, 4, 6, 7], declined: [1, 5], open: [], ask_first: [] });
     assert.deepEqual(rowsIn(done, '1-keywords.tsv'), [
       ['Campaign', 'Ad Group', 'Keyword', 'Criterion Type', 'Status'],
@@ -144,7 +158,7 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     const [columns, row] = rowsIn(done, '3-ads.tsv');
     assert.deepEqual(['Headline 1', 'Final URL', 'Status'].map((c) => row![columns!.indexOf(c)]), ['Kend prisen på forhånd', 'https://example.dk/regnskab', 'Enabled']);
     assert.deepEqual(done.by_hand.map((b) => [b.kind, b.pause_ad_id]), [['pause_ad', '1013']]);
-    assert.doesNotMatch(readFileSync(done.page_path, 'utf8'), /Har givet en konvertering/, 'Every one that had to be asked about has been answered');
+    assert.doesNotMatch(readFileSync(done.page_path, 'utf8'), /hvis det var en rigtig kunde/, 'Every one that had to be asked about has been answered');
     assert.match(readFileSync(done.page_path, 'utf8'), /5 ændringer godkendt[\s\S]*Sæt annonce 1013 \(“Velkommen til os”\) på pause/);
 
     // A week later the old clicks are still in the figures, but what was answered does not come back.
@@ -159,11 +173,11 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     second = await judge(second);
     assert.equal(second.follow_up_check, undefined);
     assert.deepEqual(second.since_last_round!.map((s) => [s.change, s.in_the_account, s.since?.clicks ?? null, s.old_ad_still_active ?? null]), [
-      ['revisor hjælp', true, null, null], ['pris på årsregnskab', true, 6, null], ['regnskab kursus', true, null, null], ['gratis regnskabsprogram', false, null, null], ['Prisen', true, 40, '1013'],
+      ['revisor hjælp', true, null, null], ['pris på årsregnskab', true, 6, null], ['regnskab kursus', true, null, null], ['Prisen', true, 40, '1013'], ['gratis regnskabsprogram', false, null, null],
     ]);
     assert.deepEqual(listed(second), ['1 block_exact gratis regnskabsprogram'], 'What never reached the account is suggested again');
     const next = await ok<Delivered>('ads_round', { action: 'page', round_ref: second.round_ref, language: 'da' });
-    assert.match(readFileSync(next.page_path, 'utf8'), /Siden sidste runde[\s\S]*4 af 5 godkendte ændringer er i kontoen[\s\S]*Den gamle annonce er stadig aktiv/);
+    assert.match(readFileSync(next.page_path, 'utf8'), /Siden sidst[\s\S]*4 af 5 godkendte ændringer er kommet i kontoen[\s\S]*Den gamle annonce kører stadig/);
 
     // The queue of what to do next reminds about the answers, and about the round when a week has passed.
     const queue = async (as_of?: string) => (await ok<{ items: Array<{ source_kind: string; status: string; source_ref: { id: string } }> }>('ads_next', { ...(as_of ? { as_of } : {}), limit: 20 })).items.filter((i) => i.source_kind === 'round').map((i) => [i.source_ref.id, i.status]);

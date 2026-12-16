@@ -26,9 +26,9 @@ export function withAnswers(changes: RoundChange[], answers: RoundAnswer[]): Ans
   });
 }
 
-/** "Yes to all" says yes to what is open, except what has to be asked about by itself. */
+/** "Yes to all" says yes to what is open, except what has to be asked about by itself, or stands on a guess about who a campaign is for. */
 export function acceptAll(changes: RoundChange[], answers: RoundAnswer[]): RoundAnswer[] {
-  return withAnswers(changes, answers).filter((a) => a.state === 'open' && !a.change.ask_first).map((a) => ({ id: a.change.id, accepted: true }));
+  return withAnswers(changes, answers).filter((a) => a.state === 'open' && !a.change.ask_first && !a.change.purpose_open).map((a) => ({ id: a.change.id, accepted: true }));
 }
 
 /**

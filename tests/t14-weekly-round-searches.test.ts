@@ -19,10 +19,12 @@ const search = (text: string, group: string, keyword: [string, string], ...f: [n
 
 const WIDE: [string, string] = ['regnskab', 'PHRASE'];
 const BROAD: [string, string] = ['bogføring hjælp', 'BROAD'];
+const CHEAP: [string, string] = ['årsregnskab hjælp', 'BROAD'];
 const PRECISE: [string, string] = ['revisor erhverv', 'PHRASE'];
 const SEARCHES = [
   search('regnskab eksempel', YEAR, WIDE, 40, 1200, 0),
   search('regnskab kursus', YEAR, WIDE, 9, 300, 1),
+  search('regnskab kursus', LOCAL, PRECISE, 12, 60, 0),
   search('årsregnskab aps pris', YEAR, WIDE, 12, 480, 0),
   search('gratis regnskabsprogram', YEAR, WIDE, 8, 240, 0),
   search('ekstern bogholder pris', BOOKS, BROAD, 4, 200, 1),
@@ -39,7 +41,7 @@ const ANSWERS: Record<string, unknown[]> = {
   overview_campaigns: [['11', 'Regnskab', 'SEARCH', 9000], ['12', 'Lokalt', 'SEARCH', 1000], ['13', 'Display', 'DISPLAY', 5000]].map(([id, name, type, cost]) => ({ 'campaign.id': id, 'campaign.name': name, 'campaign.advertisingChannelType': type, ...figures(100, Number(cost), 5) })),
   searches_by_cost: SEARCHES,
   searches_by_conversions: SEARCHES.filter((s) => s['metrics.conversions'] > 0),
-  wide_keywords: [[YEAR, WIDE, 300, 5000, 4], [BOOKS, BROAD, 80, 2000, 3], [LOCAL, PRECISE, 9, 300, 1]].map(([group, keyword, ...f]) => ({ ...place(group as string), 'adGroupCriterion.keyword.text': (keyword as string[])[0], 'adGroupCriterion.keyword.matchType': (keyword as string[])[1], ...figures(...(f as [number, number, number])) })),
+  wide_keywords: [[YEAR, WIDE, 300, 5000, 4], [BOOKS, BROAD, 80, 4000, 2], [LOCAL, PRECISE, 9, 300, 1], [YEAR, CHEAP, 20, 100, 4]].map(([group, keyword, ...f]) => ({ ...place(group as string), 'adGroupCriterion.keyword.text': (keyword as string[])[0], 'adGroupCriterion.keyword.matchType': (keyword as string[])[1], ...figures(...(f as [number, number, number])) })),
 };
 
 type Change = RoundChange;
@@ -54,6 +56,9 @@ interface Answer {
   opportunities: Array<{ keyword: string }>;
   keyword_research: Array<{ dataset_id: string; topic: string; used: boolean }>;
   account_check?: { queries: Array<{ query: string; import: Record<string, unknown> }> };
+  campaigns: Array<{ campaign: string; reaches: string | null; confirmed: boolean; leads_to: string | null }>;
+  campaign_check?: { queries: Array<{ query: string; import: Record<string, unknown> }> };
+  judge_again?: { rows: unknown[][] };
 }
 
 test('T14: the weekly round adds, blocks and narrows by what people searched for, and only what somebody judged', async () => {
@@ -94,15 +99,29 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
     const started = await round({ action: 'start', snapshot_id, profile_ref: { id: 'profile_client' } });
     assert.deepEqual(ids(started), ['block:gratis regnskabsprogram']);
     assert.equal(started.coverage.search_spend, 10_000, 'Display is not part of what Search cost');
-    assert.deepEqual(started.to_judge.rows[0]!.slice(0, 2), ['regnskab kursus', 9], 'What converted comes first');
+    assert.deepEqual(started.to_judge.rows[0]!.slice(0, 2), ['regnskab kursus', 21], 'What converted comes first');
     assert.equal(started.to_judge.first, 6);
-    assert.deepEqual(started.keywords_to_judge, ['regnskab', 'bogføring hjælp'], 'Whether a wide keyword is paused or narrowed is judged on its own text');
+    assert.deepEqual(started.keywords_to_judge, ['regnskab', 'bogføring hjælp', 'årsregnskab hjælp'], 'Whether a wide keyword is paused or narrowed is judged on its own text');
     assert.ok(started.shared_words.some((g) => g.words === 'studiejob' && g.searches === 3));
     assert.deepEqual(started.keyword_research, [{ dataset_id, topic: 'regnskab', used: false }], 'Research is not used until it is named for this account');
     assert.deepEqual(started.opportunities, []);
 
+    // Who a campaign is for is asked before its searches are judged. A campaign with many pages can crowd the others out of the answer.
+    assert.deepEqual(started.campaigns.map((c) => [c.campaign, c.reaches, c.leads_to]), [['Regnskab', null, null], ['Lokalt', null, null]]);
+    const pages = (campaign: string, paths: string[]) => paths.map((path, i) => ({ 'campaign.id': campaign, 'landingPageView.unexpandedFinalUrl': `https://www.example.dk/${path}?gclid={gclid}`, 'metrics.clicks': String(100 - i) }));
+    const everyPage = started.campaign_check!.queries[0]!;
+    assert.match(everyPage.query, /campaign\.id IN \(11, 12\)/);
+    await ok('ads_import', { ...everyPage.import, source_path: save('pages', pages('11', Array.from({ length: 50 }, (_, i) => `ydelser/side-${i}`))) });
+    const crowded = await round({ action: 'judge', round_ref: started.round_ref });
+    assert.match(crowded.campaign_check!.queries[0]!.query, /campaign\.id IN \(12\)/);
+    await ok('ads_import', { ...crowded.campaign_check!.queries[0]!.import, source_path: save('pages', pages('12', ['kurser/regnskab/'])) });
+    const purposes = [{ campaign_ids: ['11'], reaches: 'Virksomheder, der vil have hjælp', confirmed: false }, { campaign_ids: ['12'], reaches: 'Folk, der vil på kursus', confirmed: true }];
+    const described = await round({ action: 'judge', round_ref: crowded.round_ref, campaign_purposes: purposes });
+    assert.deepEqual([described.campaign_check, described.campaigns.map((c) => [c.reaches, c.confirmed, c.leads_to])], [undefined, [['Virksomheder, der vil have hjælp', false, 'example.dk/ydelser/…'], ['Folk, der vil på kursus', true, 'example.dk/kurser/regnskab']]]);
+
     const judgments: RoundJudgment[] = [
       { words: 'regnskab', fits: false, reason: 'Vil lære det selv' },
+      { search: 'regnskab kursus', fits: true, reason: 'Vil på kursus', campaign_ids: ['12'] },
       { words: 'årsregnskab', fits: true, reason: 'Skal have lavet årsregnskab' },
       { words: 'ekstern bogholder', fits: true, reason: 'Vil købe bogføring' },
       { words: 'bogføring hjælp', fits: true, reason: 'Vil købe bogføring' },
@@ -110,7 +129,7 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
       { words: 'revisor', fits: true, reason: 'Leder efter en revisor' },
       { search: 'selskabsregnskab pris', fits: true, reason: 'Skal have lavet årsregnskab', ad_group_id: YEAR },
     ];
-    const judged = await round({ action: 'judge', round_ref: started.round_ref, judgments, keyword_datasets: [dataset_id] });
+    const judged = await round({ action: 'judge', round_ref: described.round_ref, judgments, keyword_datasets: [dataset_id] });
 
     // A conversion through a wide keyword or 10 clicks earns a search its own keyword; a precise keyword has already served it.
     assert.deepEqual(one(judged, 'exact:ekstern bogholder pris').places.map((p) => [p.campaign, p.ad_group]), [['Regnskab', 'Bogføring']]);
@@ -125,7 +144,12 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
     assert.deepEqual([wide.ask_first, wide.keyword, wide.figures.cost], [true, { match_type: 'PHRASE', becomes: null, already_has: null, rest_of_search: null }, 5000], 'Fewer clicks in the campaign than in the keyword: nothing to hold it against');
     assert.equal(one(judged, 'block:regnskab kursus').only_if_kept, wide.id);
     assert.equal(one(judged, 'block:regnskab kursus').ask_first, true, 'It has brought a conversion');
-    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE', already_has: null, rest_of_search: { clicks: 120, cost: 8000, conversions: 7, holds: 'everything else in the Search campaigns without brand' } });
+    // The same search is wrong in one campaign and right in the other. Only what stands on a guess about a campaign is marked.
+    const seen = (id: string) => [(one(judged, id).places ?? []).map((p) => p.campaign), one(judged, id).figures.clicks, one(judged, id).purpose_open ?? false];
+    assert.deepEqual([seen('block:regnskab kursus'), seen('exact:regnskab kursus')], [[[], 9, true], [['Lokalt'], 12, false]], 'A block that waits for a keyword goes where that keyword is');
+    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE', already_has: null, rest_of_search: { clicks: 120, cost: 6000, conversions: 8, holds: 'everything else in the Search campaigns without brand' } });
+    assert.equal(judged.wide_keywords.find((k) => k.keyword === 'årsregnskab hjælp')!.advice, 'wait', 'A broad keyword with cheaper conversions than the rest is left alone for now');
+    assert.ok(!ids(judged).some((id) => id.includes('årsregnskab hjælp')));
     assert.deepEqual(judged.wide_keywords[0]!.spend_on, { fits: 480, does_not_fit: 1740, not_judged: 0, not_seen: 2780 });
     const block = one(judged, 'block_phrase:studiejob');
     assert.deepEqual([block.kind, block.figures.cost, block.only_if_kept], ['block_phrase', 450, undefined]);
@@ -148,6 +172,10 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
     const next = await round({ action: 'start', snapshot_id, profile_ref: { id: 'profile_client' } });
     assert.deepEqual([next.to_judge.total, next.to_judge.first, next.keywords_to_judge], [1, 0, []]);
     assert.deepEqual(ids(next), ids(final));
+    assert.deepEqual(next.campaigns, final.campaigns);
+    // When the user says a campaign is for other people, its searches are judged again. The rest stands.
+    const moved = await round({ action: 'judge', round_ref: next.round_ref, campaign_purposes: [{ campaign_ids: ['12'], reaches: 'Virksomheder i Aarhus', confirmed: true }] });
+    assert.deepEqual(moved.judge_again!.rows.map((r) => r.slice(0, 3)), [['regnskab kursus', '12', true], ['revisor erhverv aarhus', '12', true]]);
     assert.equal(next.keyword_research[0]!.used, true);
 
     const short = await call('ads_round', { action: 'start', snapshot_id: 'snap_missing', profile_ref: { id: 'profile_client' } });

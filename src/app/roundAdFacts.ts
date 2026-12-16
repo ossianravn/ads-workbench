@@ -7,7 +7,7 @@ import { list, num, str, type Row } from '../domain/controlMath.ts';
 import { forAdGroups } from '../domain/recipesMethod.ts';
 import { MOST_NEW_ADS } from '../domain/recipesRound.ts';
 import { contests, readAdGroups, readAdTexts, type AdGroupAds, type TextContest } from '../domain/roundAds.ts';
-import type { Fit, RoundSearch, RunningKeyword } from '../domain/roundSearches.ts';
+import type { FitOf, RoundSearch, RunningKeyword } from '../domain/roundSearches.ts';
 import { checkRsa } from '../domain/rsaValidation.ts';
 import { keywordKey, sharedHeadlines } from '../domain/searchMethod.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
@@ -60,6 +60,8 @@ function newAdChange(ad: NewAd, group: AdGroupToWrite, others: string[][], repla
   const shared = others.map((texts) => sharedHeadlines(ad.headlines.map((h) => h.text), texts)).find((n) => n !== null);
   if (shared) return `It shares ${shared} headlines with another ad in the ad group, so comparing them teaches little. Give it an angle of its own.`;
   const old = group.ads.find((a) => a.ad_id === replaces);
+  const textAt = (field: string | undefined): string | undefined => [...ad.headlines.map((l, i) => [`headlines[${i}]`, l.text]), ...ad.descriptions.map((l, i) => [`descriptions[${i}]`, l.text])].find(([at]) => at === field)?.[1];
+  const unproven = findings.filter((f) => f.rule_id === 'CLAIM_PROOF_REQUIRED').flatMap((f) => textAt(f.field) ?? []);
   return {
     id, kind: 'new_ad', text: ad.angle, reason: ad.reason,
     figures: { clicks: group.total.clicks, cost: group.total.cost, conversions: group.total.conversions },
@@ -71,6 +73,7 @@ function newAdChange(ad: NewAd, group: AdGroupToWrite, others: string[][], repla
       headlines: ad.headlines, descriptions: ad.descriptions, final_url, ...(ad.path_1 ? { path_1: ad.path_1 } : {}), ...(ad.path_2 ? { path_2: ad.path_2 } : {}),
       replaces: old ? { ad_id: old.ad_id, why: group.step.why === 'clearly_worse' ? 'clearly_worse' : 'weakest_after_four_weeks', figures: { clicks: old.clicks, cost: old.cost, conversions: old.conversions }, headlines: group.texts?.filter((c) => c.field === 'HEADLINE' && c.ad_ids.includes(old.ad_id)).flatMap((c) => c.texts.map((t) => t.text)).slice(0, 4) ?? [] } : null,
       remarks: findings.map((f) => f.explanation),
+      ...(unproven.length > 0 ? { unproven } : {}),
     },
   };
 }
@@ -95,7 +98,7 @@ export function viewAds(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<S
   campaigns: Map<string, string>;
   searches: RoundSearch[];
   keywords: RunningKeyword[];
-  fitOf: (search: string) => Fit | null;
+  fitOf: FitOf;
   newAds: NewAd[];
   /** Ads the user has said yes to that are not in the account yet. They are suggested as they were, while there is room. */
   stillWanted: NewAd[];
@@ -123,8 +126,8 @@ export function viewAds(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<S
     const group: AdGroupToWrite = {
       ...g, page, written: 0,
       texts: own ? contests(own) : null,
-      converting_searches: p.searches.filter((s) => s.conversions > 0 && s.places.some((place) => place.ad_group_id === g.ad_group_id) && p.fitOf(s.search)?.fits).slice(0, 8).map((s) => s.search),
-      keywords: p.keywords.filter((k) => k.ad_group_id === g.ad_group_id && p.fitOf(k.text)?.fits !== false).slice(0, 8).map((k) => k.text),
+      converting_searches: p.searches.filter((s) => s.conversions > 0 && s.places.some((place) => place.ad_group_id === g.ad_group_id) && p.fitOf(s.search, g.campaign_id)?.fits).slice(0, 8).map((s) => s.search),
+      keywords: p.keywords.filter((k) => k.ad_group_id === g.ad_group_id && p.fitOf(k.text, g.campaign_id)?.fits !== false).slice(0, 8).map((k) => k.text),
     };
     const headlinesOf = [...Map.groupBy((own ?? []).filter((t) => t.field === 'HEADLINE' && t.ad_id !== g.step.pause), (t) => t.ad_id).values()].map((ts) => ts.map((t) => t.text));
     const written = p.newAds.filter((a) => a.ad_group_id === g.ad_group_id);
