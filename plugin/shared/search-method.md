@@ -27,7 +27,7 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 - Some languages write a whole service as one word (Danish `tandlæge`, German `Steuerberater`). If the word by itself says what the customer wants to buy, it can be a phrase keyword: save that as the reason.
 - Judge the fit before the figures. A search that brought a conversion but asks for something the client does not sell is not a keyword.
 - Leave out keywords the account already has. Reuse an ad group that already covers the same intention instead of adding one next to it.
-- Block from day one: the profile's unwanted searches, and what keyword research filtered out (competitors' names, wrong places, jobs, free). Use the whole search as people type it, since blocks in a draft are exact.
+- A new campaign starts with negative keywords: the account's lists that fit it, the profile's unwanted searches, and what keyword research filtered out (competitors' names, wrong places, jobs, free). Use the whole search as people type it, since negative keywords in a draft are exact.
 - Say openly that Google recommends broad match with automatic bidding, and that this method goes the other way on purpose: every new search is looked at before money is put behind it.
 
 ## Ad groups and ads
@@ -35,7 +35,7 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 - One ad group covers one thing the customer wants and sends them to one page that answers it. Split it when two keywords need different ads.
 - Three responsive search ads, each with an angle of its own: the offer, the proof, the customer's question. Save it in `angle`. Three versions of one sentence teach nothing.
 - Three is also Google's limit for active ads in an ad group, so a swap pauses one and adds one.
-- Three ads are needed where there is traffic to compare them: at least 5 conversions or 350 clicks in four weeks. Small ad groups with the same text, such as one per town, can have one ad each and are judged together.
+- An ad group has the traffic its ads need. Three ads take at least 5 conversions or 350 clicks in four weeks to compare; a smaller ad group has one ad. Keywords with too little traffic for an ad group of their own join the nearest one whose ad and page answer them. Small ad groups with the same text, such as one per town, have one ad each and are judged together.
 - Pin a headline only when the sentence breaks without it.
 
 ## AI Max

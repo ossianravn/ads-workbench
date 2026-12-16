@@ -1,31 +1,45 @@
 ---
 name: ads-plan
-description: Plan a new Google Ads Search campaign or ad group, from the keywords and match types to ads, budget and bidding, following the plugin's Search method. Also advises on campaign type, designs experiments, and defines how the result is judged.
+description: Plan a new Google Ads Search campaign or ad group as a business case, from what the account does today and what the plan adds, through keywords, match types, finished ads, budget and bidding, to how the result is judged. Follows the plugin's Search method. Also advises on campaign type and designs experiments.
 ---
 
 # Campaign and Experiment Planning
 
+A campaign proposal is a **business case**. The client decides about money from it, and a specialist builds from it. Plan as the client's advisor: the request names a campaign, and the job is the result the client wants from it.
+
 ## Workflow
 
-1. Load the business profile (`ads_profile`) and the saved `opportunity` or `finding` records the plan builds on. Read [the Search method](references/search-method.md); it decides campaign type, match types, ad groups and ads.
-2. Check what the account already does for this demand: the searches people typed (`search_terms`), and whether an existing ad group covers the same intention. If one does, propose adding to it instead.
-3. Get the keywords through `ads-research`, and save the research in the workspace with `ads_research` instead of only reading it: then every keyword has its searches and price, also those far down the list, and the draft check and the weekly round can use them. Use the account's own searches and keyword research together when both exist: the first shows what converts, the second what is missing.
-4. Choose the keywords. For each one: does it fit what the client sells, which match type, which ad group, and why in one sentence (`reason`).
-5. Set budget and bidding:
+1. **Know what a result is worth.** Load the business profile (`ads_profile`) and the saved `opportunity` or `finding` records the plan builds on. The case needs what the client sells, which conversion counts, and what one is worth or may cost. Ask for what is missing before you plan. When the client cannot say, the account's present cost per conversion is the yardstick, named as that.
+2. **Establish today.** Read what the account already does for this demand: the campaigns and keywords that catch it, the searches people typed (`search_terms`), what they cost and brought per month, and how much of the demand the ads reach (`metrics.search_impression_share` and `metrics.search_rank_lost_impression_share` per keyword in `keyword_view`). This is the baseline every gain is held against.
+3. **Read the page the ads lead to:** what it offers, what it promises and what the visitor does there. The ads and every claim in them come from the page and the profile's proof. When the page will not open, ask the user for its text and wait for it.
+4. **Get the keywords** through `ads-research`, and save the research in the workspace with `ads_research`, so the draft check and the weekly round can use it. The account's own searches show what converts, and keyword research shows what is missing; use both. Every keyword in the plan ends with its searches a month and its price in the account's currency: from the account, from the saved research, or from a lookup for the ones still without.
+5. **Weigh the case** before you design further. Split the expected result into demand the account reaches today and demand that is new, and set conversions and cost per month beside the baseline. When the account's figures show a larger gain somewhere else, such as one keyword that takes much of a campaign's spend at a worse price, or a campaign that already covers the demand, that finding leads the proposal with your recommendation, also when it differs from what was asked for.
+6. **Design it** by [the Search method](references/search-method.md), which decides campaign type, match types, ad groups and ads.
+   - Each keyword: does it fit what the client sells, which match type, which ad group, and why in one sentence (`reason`).
+   - Each ad group has the traffic its ads need. Estimate its clicks a month from its keywords. Keywords with too little traffic for an ad group of their own join the nearest ad group whose ad and page answer them.
+   - Write every ad in full, within Google's limits (headlines 30 characters, descriptions 90), together with the sitelinks and callouts the page supports. Save those as `asset_briefs`; they are added by hand in Google Ads.
+7. **Set budget and bidding:**
    - Core Editor export supports average-daily Search budgets and `MANUAL_CPC`, `MAXIMIZE_CLICKS`, `MAXIMIZE_CONVERSIONS` (optional target CPA), and `MAXIMIZE_CONVERSION_VALUE` (optional target ROAS).
    - Keep historical metrics, provider forecasts, and business scenarios distinctly labeled.
    - Pair automated bidding proposals with conversion-goal mapping and tracking readiness.
-6. Show the proposal before building anything. Open with what it is, what the user gets out of it and the one or two decisions you need, each with your recommendation. Someone who was not in this conversation has to be able to follow it: use Google's own terms in their language, explain a match type or a column the first time it appears, and leave the details to the tables. It covers:
-   - the campaign type and why, the daily budget, and how you will know it works
-   - one table per ad group: keyword, match type, searches a month, price per click, why. Name the currency of the price.
-   - the page each ad group uses, the three ad angles, and the searches blocked from day one
-   - where the plan departs from the method, as a question with your recommendation
-7. When proposing a test, save a typed `ExperimentSpec` via `ads_research` (`action: "save_experiment"`):
-   - Record baseline/treatment settings, shared conditions (e.g., AI Max brand inclusions/exclusions apply to both arms), required split (`50/50` for intra-campaign AI Max/broad-match experiments), eligibility observations, conversion maturity, and arm-level result requirement.
-   - Disclose that direct Google experiment creation is an extension (`wider-mutations-data-manager`).
-8. Define the `EvaluationSpec` upfront (goal, mechanism, primary/secondary metrics, baseline, inference class, maturity review condition, decision rules, confounders).
+8. **Define how it is judged** as an `EvaluationSpec` (goal, mechanism, primary/secondary metrics, baseline, inference class, maturity review condition, decision rules, confounders). The proposal states it in plain words: the target, the date of the review, and what happens above and below the target.
+9. **Write the proposal** as a file in the workspace, in the user's language, by [Writing for the person who decides](references/writing.md), and show it before building anything. Its parts, in the reader's order:
+
+   | Part | Holds |
+   | --- | --- |
+   | Recommendation | What the account does for this demand today, with its figures. What you propose. What it gives per month compared with today, what it costs, and what can go wrong |
+   | Decisions | The one to three choices that are the client's, each with your recommendation and what a yes and a no lead to |
+   | Campaign | Type, budget, bidding, conversion that counts, location, language: each with what it means for the client |
+   | Ad groups | For each: who searches and what they want, the page, expected clicks a month, every keyword with match type, searches a month, price per click, the account's own clicks and conversions, and the reason, and every ad as it would run |
+   | Negative keywords | The account's lists the campaign reuses and the new ones, with what each keeps out |
+   | How it is judged | From step 8 |
+
+10. When proposing a test, save a typed `ExperimentSpec` via `ads_research` (`action: "save_experiment"`):
+    - Record baseline/treatment settings, shared conditions (e.g., AI Max brand inclusions/exclusions apply to both arms), required split (`50/50` for intra-campaign AI Max/broad-match experiments), eligibility observations, conversion maturity, and arm-level result requirement.
+    - Disclose that direct Google experiment creation is an extension (`wider-mutations-data-manager`).
 
 ## Completion Criteria
 
-- The user has seen every keyword with its match type and reason, and has settled each departure from the method.
-- User can review commercial rationale, exact resource scope, explicit assumptions, measurement design, and supported delivery path (`reviewed_spec`, `editor_export`, or `direct_api`) before moving to `ads-create` or `ads-optimize`.
+- **The client can decide.** From the page alone, a reader can say what they get compared with today, what it costs and what can go wrong. A cold reader has confirmed it, as the writing reference describes.
+- **A specialist can build.** Everything that would go live stands on the page as it would go live: every setting, every keyword with its figures, every ad's full text, every negative keyword. A yes is a yes to the real thing.
+- The user has settled each departure from the method, and can see the supported delivery path (`reviewed_spec`, `editor_export`, or `direct_api`) before moving to `ads-create` or `ads-optimize`.

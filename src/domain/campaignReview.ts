@@ -45,7 +45,7 @@ const strategy = (type: string): string => sentence(type.toLowerCase().replaceAl
  * `named` are the entities asked for by id: only then do the files change the settings of a campaign that already runs.
  */
 export function renderCampaignReview(spec: CampaignSpecBody, keywords: ProposedKeyword[], review: MethodReview, named: string[] = []): string {
-  const md: string[] = [`# ${spec.name}`, '', 'A proposal. Nothing is in Google Ads until you import the files in Google Ads Editor and post them.', ''];
+  const md: string[] = [`# ${spec.name}`, '', 'A proposal. It reaches Google Ads when you import the files in Google Ads Editor and post them.', ''];
   const { campaigns, ad_groups: adGroups, rsas, campaign_exact_negatives: negatives } = spec.entities;
 
   // What the reader has to decide comes before what they only have to read.
@@ -84,7 +84,7 @@ export function renderCampaignReview(spec: CampaignSpecBody, keywords: ProposedK
     }
 
     const blocked = negatives.filter((n) => n.campaign_entity_id === c.entity_id && n.operation === 'add');
-    if (blocked.length > 0) md.push('### Searches blocked from day one', '', ...table(['Search', 'Why'], blocked.map((n) => [n.text, n.rationale])));
+    if (blocked.length > 0) md.push('### Negative keywords', '', ...table(['Negative keyword', 'Why'], blocked.map((n) => [n.text, n.rationale])));
   }
 
   if (review.overruled.length > 0) md.push('## Departures you have decided on', '', ...review.overruled.map((f) => `- ${f.explanation} Reason: ${f.reason}`), '');

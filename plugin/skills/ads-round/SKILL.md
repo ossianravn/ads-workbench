@@ -36,7 +36,7 @@ A search is only right or wrong for the people its campaign is meant to reach, a
 
 ## The Reasons On The Page
 
-`reason` is read by someone who has not seen the search and may not know the account. Say who searches and what they want, so the reader can agree or object: "Wants to buy a bicycle, not have one repaired". "Looking for a bicycle" leaves them asking why that is wrong, and "irrelevant" tells them nothing. Start with the verb, because the page also puts the reason after "Someone who searches for …". Use the same words for the people as in `reaches`.
+`reason` is read by the cold reader of [Writing for the person who decides](references/writing.md): someone who has not seen the search and may not know the account. Say who searches and what they want, so the reader can agree or object: "Wants to buy a bicycle, not have one repaired". "Looking for a bicycle" leaves them asking why that is wrong, and "irrelevant" tells them nothing. Start with the verb, because the page also puts the reason after "Someone who searches for …". Use the same words for the people as in `reaches`.
 
 Do not guess against the client. When the campaign's own people could just as well have typed the search, such as a service together with a town, a block shuts them out too. Put that suggestion in `leave_out` and look at the search again when it has more clicks.
 

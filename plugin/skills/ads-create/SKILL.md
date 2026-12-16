@@ -16,7 +16,7 @@ description: Build a typed Search CampaignSpec, check it against the Search meth
    - **Client/editorial (`suggestion`):** tone, avoided terms, and duplicate headlines.
 3. Resolve blocking structural errors and review factual claims with the user, saving a new `CampaignSpec` revision (`expected_revision`).
 4. When landing-page work is needed, save a standalone coding-agent brief via `ads_campaign` (`action: "save_site_brief"`) containing affected queries/intent, ad promise, observed issue, proposed changes, expected mechanism, and concrete acceptance criteria.
-5. Show the proposal (`ads_artifact`, template `campaign_review`, with only the draft in `record_refs`) and wait for the user's go-ahead. Then export Ads Editor files via `ads_campaign` (`action: "export"`, `export_profile_id: "google-ads-editor-tsv-utf16le-v1"`). Load [references/editor-delivery.md](references/editor-delivery.md) for import order, manual setup steps, and delivery reconciliation.
+5. Show the proposal (`ads_artifact`, template `campaign_review`, with only the draft in `record_refs`) and wait for the user's go-ahead. What you write around it follows [Writing for the person who decides](references/writing.md). Then export Ads Editor files via `ads_campaign` (`action: "export"`, `export_profile_id: "google-ads-editor-tsv-utf16le-v1"`). Load [references/editor-delivery.md](references/editor-delivery.md) for import order, manual setup steps, and delivery reconciliation.
 6. After the user (or optional desktop adapter) imports/checks/posts in Google Ads Editor, record observed row outcomes via `ads_campaign` (`action: "record_delivery"`).
 
 ## Completion Criteria
