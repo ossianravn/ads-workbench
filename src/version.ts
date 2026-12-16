@@ -43,6 +43,7 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   overview_daily: '1.0.0',
   overview_conversions: '1.0.0',
   ad_text_performance: '1.0.0',
+  account_keywords: '1.0.0',
 };
 
 export const RULE_VERSIONS: Record<string, string> = {
@@ -65,7 +66,8 @@ export const RULE_VERSIONS: Record<string, string> = {
   'AI-01': '1.2.0',
   'MIG-01': '1.0.1',
   negative_matcher: '1.0.0',
-  rsa_validator: '1.0.0',
+  rsa_validator: '1.1.0',
+  search_method: '1.0.0',
   editor_export_v1: '1.0.0',
 };
 

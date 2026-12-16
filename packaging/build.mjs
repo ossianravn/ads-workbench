@@ -31,10 +31,21 @@ function collectDigests(baseDir) {
   return out;
 }
 
+/** A skill may only link to files in its own folder, so each skill that links to a file in plugin/shared gets a copy of it. */
+function copySharedReferences(skillsDir) {
+  for (const file of readdirSync(join(ROOT, 'plugin', 'shared'))) {
+    for (const skill of readdirSync(skillsDir)) {
+      if (!readFileSync(join(skillsDir, skill, 'SKILL.md'), 'utf8').includes(`](references/${file})`)) continue;
+      cpSync(join(ROOT, 'plugin', 'shared', file), join(skillsDir, skill, 'references', file));
+    }
+  }
+}
+
 function copyCommonResources(targetDir) {
   mkdirSync(targetDir, { recursive: true });
   cpSync(RUNTIME_STAGE, join(targetDir, 'runtime'), { recursive: true });
   cpSync(join(ROOT, 'plugin', 'skills'), join(targetDir, 'skills'), { recursive: true });
+  copySharedReferences(join(targetDir, 'skills'));
   for (const doc of ['README.md', 'LICENSE', 'NOTICE']) {
     if (existsSync(join(ROOT, doc))) {
       cpSync(join(ROOT, doc), join(targetDir, doc));

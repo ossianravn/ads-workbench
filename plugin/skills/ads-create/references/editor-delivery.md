@@ -3,7 +3,10 @@
 ## Export Profile (`google-ads-editor-tsv-utf16le-v1`)
 
 - Encoding: UTF-16LE with BOM, tab-delimited `.tsv`, English headers, period decimal separator, no thousands separators, Target ROAS formatted as percentage (`4` -> `400%`).
-- Every export includes `editor-mapping.json`, `campaign-review.md`, explicit `manual_setup_steps`, and any `unsupported_planning_fields`.
+- Column names and values are the ones Google Ads Editor 14.14 lists in its own program. Importing the files has not been tried.
+- Every export includes `editor-mapping.json`, `campaign-review.md` (the proposal in plain words), explicit `manual_setup_steps`, and any `unsupported_planning_fields`.
+- New campaigns are written with `AI Max` as `Disabled`.
+- A campaign or ad group that already runs is only named by the rows inside it. Its own row would carry a status and a budget and could pause it, so it is written only when its id is in `entity_ids`.
 
 ## Per-Family Import Order and Context
 

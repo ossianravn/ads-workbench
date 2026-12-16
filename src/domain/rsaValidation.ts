@@ -99,6 +99,9 @@ export function validateCampaignSpec(params: {
     } else {
       supportedEntityIds.push(kw.entity_id);
     }
+    if (/[[\]"]/.test(kw.text)) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: kw.entity_id, field: 'text', rule_id: 'KEYWORD_SYMBOLS', evidence_refs: [], explanation: `Keyword '${kw.text}' has match type symbols in its text. The match type has a field of its own.`, proposed_correction: 'Save only the words, and set match_type.' });
+    }
   }
   for (const neg of spec.entities.campaign_exact_negatives) {
     if (!campaignIds.has(neg.campaign_entity_id)) {

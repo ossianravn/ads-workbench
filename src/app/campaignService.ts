@@ -5,11 +5,16 @@ import type { CampaignSpecBody, EditorDeliveryBody } from '../contracts/campaign
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import type { AdsCampaignInput } from '../contracts/mcpWorkflows.ts';
 import type { AccountProfileBody } from '../contracts/profile.ts';
-import { renderArtifactDocument } from '../domain/artifactRenderer.ts';
+import { renderCampaignReview } from '../domain/campaignReview.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
-import { buildEditorExportFiles, reconcileEditorDelivery, TARGET_EDITOR_VERSION } from '../domain/editorExport.ts';
+import { reconcileEditorDelivery } from '../domain/editorDelivery.ts';
+import { buildEditorExportFiles, TARGET_EDITOR_VERSION } from '../domain/editorExport.ts';
 import { validateCampaignSpec } from '../domain/rsaValidation.ts';
 import type { AppContext } from './context.ts';
+import { reviewDraft } from './draftReview.ts';
+
+/** More than this in one answer only fills the conversation. */
+const MOST_KEYWORDS = 150;
 
 export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): Promise<ResultEnvelope<unknown>> {
   const ws = ctx.requireWorkspace(input.workspace_id);
@@ -36,7 +41,7 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         source_modes: [saved.envelope.source_mode],
         data: { id: saved.envelope.id, revision: saved.envelope.revision, digest: saved.digest, spec: saved.envelope },
         refs: [{ record_id: saved.envelope.id, revision: saved.envelope.revision }],
-        next_actions: [{ action: 'ads_campaign(validate)', reason: 'Run structural, claims, commercial-fit, and client/editorial checks before export.', related_id: saved.envelope.id }],
+        next_actions: [{ action: 'ads_campaign(validate)', reason: 'Check the draft against the Search method, and its ads for structure, claims, commercial fit and editorial rules, before export.', related_id: saved.envelope.id }],
       });
       ws.jobs.saveIdempotency('ads_campaign.save', input.request_id, digest, resp);
       return resp;
@@ -53,27 +58,33 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
       }
 
       const val = validateCampaignSpec({ spec: specRec.body, profile: profRec.body, scope: input.validation_scope });
+      const draft = input.validation_scope === 'complete' ? reviewDraft(ctx, ws, specRec, profRec) : null;
+      const findings = [...val.findings, ...(draft?.method.findings ?? [])];
       const byLayer = {
         structure: val.findings.filter((f) => f.layer === 'structure'),
         claims: val.findings.filter((f) => f.layer === 'claims'),
         commercial_fit: val.findings.filter((f) => f.layer === 'commercial_fit'),
         client_editorial: val.findings.filter((f) => f.layer === 'client_editorial'),
+        method: draft?.method.findings ?? [],
       };
 
       const resp = okEnvelope({
         workspace_id: ws.workspaceId,
         request_id: input.request_id,
         status: val.has_blocking_errors ? 'partial' : 'completed',
-        summary: `Validated CampaignSpec ${specRec.id}@r${specRec.revision}: ${byLayer.structure.length} structure, ${byLayer.claims.length} claims, ${byLayer.commercial_fit.length} commercial-fit, ${byLayer.client_editorial.length} editorial findings.`,
+        summary: `Validated CampaignSpec ${specRec.id}@r${specRec.revision}: ${byLayer.structure.length} structure, ${byLayer.claims.length} claims, ${byLayer.commercial_fit.length} commercial-fit, ${byLayer.client_editorial.length} editorial and ${byLayer.method.length} method findings${draft?.method.overruled.length ? ` (${draft.method.overruled.length} more overruled with a reason)` : ''}.`,
         source_modes: [specRec.source_mode],
         data: {
           spec_ref: { id: specRec.id, revision: specRec.revision },
           has_blocking_errors: val.has_blocking_errors,
-          findings: val.findings,
+          findings,
           findings_by_layer: byLayer,
           supported_export_entity_ids: val.supported_export_entity_ids,
           unsupported_export_notes: val.unsupported_export_notes,
+          ...(draft ? { overruled: draft.method.overruled, not_checked: draft.method.not_checked, keywords: draft.keywords.slice(0, MOST_KEYWORDS) } : {}),
+          ...(draft?.account_check ? { account_check: draft.account_check } : {}),
         },
+        limitations: draft && draft.keywords.length > MOST_KEYWORDS ? [`data.keywords holds the first ${MOST_KEYWORDS} of ${draft.keywords.length} keywords. The exported campaign-review.md has them all.`] : [],
         refs: [{ record_id: specRec.id, revision: specRec.revision }],
       });
       ws.jobs.saveIdempotency('ads_campaign.validate', input.request_id, digest, resp);
@@ -86,18 +97,21 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         throw new AppError({ code: 'NOT_FOUND', message: `CampaignSpec not found: ${input.spec_ref.id}`, retryable: false, operation: 'ads_campaign.export' });
       }
       const profRec = ws.records.getRevision<AccountProfileBody>('profile', specRec.body.profile_id, specRec.body.profile_revision);
-      if (profRec) {
-        const val = validateCampaignSpec({ spec: specRec.body, profile: profRec.body, scope: 'structure' });
-        if (val.has_blocking_errors && !input.entity_ids) {
-          throw new AppError({
-            code: 'INVALID_INPUT',
-            message: `CampaignSpec ${specRec.id}@r${specRec.revision} has ${val.findings.filter((f) => f.severity === 'error').length} blocking structural error(s). Fix them or explicitly select supported entity_ids.`,
-            retryable: false,
-            operation: 'ads_campaign.export',
-            details: { errors: val.findings.filter((f) => f.severity === 'error') },
-          });
-        }
+      if (!profRec) {
+        throw new AppError({ code: 'NOT_FOUND', message: `Referenced profile ${specRec.body.profile_id} rev ${specRec.body.profile_revision} not found`, retryable: false, operation: 'ads_campaign.export' });
       }
+      const val = validateCampaignSpec({ spec: specRec.body, profile: profRec.body, scope: 'structure' });
+      if (val.has_blocking_errors && !input.entity_ids) {
+        throw new AppError({
+          code: 'INVALID_INPUT',
+          message: `CampaignSpec ${specRec.id}@r${specRec.revision} has ${val.findings.filter((f) => f.severity === 'error').length} blocking structural error(s). Fix them or explicitly select supported entity_ids.`,
+          retryable: false,
+          operation: 'ads_campaign.export',
+          details: { errors: val.findings.filter((f) => f.severity === 'error') },
+        });
+      }
+      const draft = reviewDraft(ctx, ws, specRec, profRec);
+      const reviewText = renderCampaignReview(specRec.body, draft.keywords, draft.method);
 
       const deliveryId = `dlv_${randomUUID().slice(0, 12)}`;
       const built = buildEditorExportFiles({
@@ -149,15 +163,17 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         creator: 'ads_campaign.export',
         related_record_refs: [{ id: specRec.id, revision: specRec.revision }],
       });
-      if (exportOutDir) writeFileSync(join(exportOutDir, 'editor-mapping.json'), mappingJson, 'utf8');
+      if (exportOutDir) {
+        writeFileSync(join(exportOutDir, 'editor-mapping.json'), mappingJson, 'utf8');
+        writeFileSync(join(exportOutDir, 'campaign-review.md'), reviewText, 'utf8');
+      }
 
-      const reviewDoc = renderArtifactDocument({ template: 'campaign_review', format: 'markdown', records: [specRec] });
       const reviewArt = ws.artifacts.writeArtifact({
         subdir: 'artifacts',
         group_id: deliveryId,
         file_name: 'campaign-review.md',
-        content: reviewDoc.content,
-        mime_type: reviewDoc.mime_type,
+        content: reviewText,
+        mime_type: 'text/markdown',
         source_mode: specRec.source_mode,
         creator: 'ads_campaign.export',
         related_record_refs: [{ id: specRec.id, revision: specRec.revision }],
@@ -202,7 +218,11 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         source_modes: [specRec.source_mode],
         data: { delivery_id: savedDlv.envelope.id, revision: savedDlv.envelope.revision, output_path: exportOutDir, delivery: deliveryBody },
         refs: [{ record_id: savedDlv.envelope.id, revision: savedDlv.envelope.revision }, { artifact_id: mapArt.artifact_id }, { artifact_id: reviewArt.artifact_id }],
-        limitations: ['File export establishes exported stage only; import, Check changes, posting, and live readback are separate observed stages.'],
+        limitations: [
+          'File export establishes exported stage only; import, Check changes, posting, and live readback are separate observed stages.',
+          ...specRec.body.entities.campaigns.filter((c) => c.existing_resource_name && !input.entity_ids?.includes(c.entity_id)).map((c) => `Campaign '${c.name}' is already in the account, so its own settings are not in the files. Name it in entity_ids to change them.`),
+          ...(draft.method.findings.length > 0 ? [`The draft departs from the Search method in ${draft.method.findings.length} place(s), listed in campaign-review.md. Settle them with the user, or save the reason in method_overrides.`] : []),
+        ],
       });
       ws.jobs.saveIdempotency('ads_campaign.export', input.request_id, digest, resp);
       return resp;

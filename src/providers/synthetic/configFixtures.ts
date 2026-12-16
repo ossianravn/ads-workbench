@@ -77,7 +77,7 @@ export function buildSyntheticConfigDatasets() {
     ],
     adGroupsAndKeywords: [
       {
-        campaign: { id: cSearch },
+        campaign: { id: cSearch, name: 'DK - Search - Erhvervsrådgivning' },
         adGroup: { id: '5001', name: 'Erhvervsrådgivning', status: 'ENABLED', aiMaxAdGroupSetting: { disableSearchTermMatching: false } },
         adGroupCriterion: {
           resourceName: `customers/${cust}/adGroupCriteria/5001~8001`,
@@ -87,7 +87,7 @@ export function buildSyntheticConfigDatasets() {
         },
       },
       {
-        campaign: { id: cSearch },
+        campaign: { id: cSearch, name: 'DK - Search - Erhvervsrådgivning' },
         adGroup: { id: '5001', name: 'Erhvervsrådgivning', status: 'ENABLED', aiMaxAdGroupSetting: { disableSearchTermMatching: false } },
         adGroupCriterion: {
           resourceName: `customers/${cust}/adGroupCriteria/5001~8002`,
@@ -97,7 +97,7 @@ export function buildSyntheticConfigDatasets() {
         },
       },
       {
-        campaign: { id: cAiMax },
+        campaign: { id: cAiMax, name: 'DK - Search - AI Max Skat' },
         adGroup: { id: '5002', name: 'AI Max — Skatterådgivning', status: 'ENABLED', aiMaxAdGroupSetting: { disableSearchTermMatching: false } },
         adGroupCriterion: {
           resourceName: `customers/${cust}/adGroupCriteria/5002~8003`,
@@ -107,7 +107,7 @@ export function buildSyntheticConfigDatasets() {
         },
       },
       {
-        campaign: { id: cAiMax },
+        campaign: { id: cAiMax, name: 'DK - Search - AI Max Skat' },
         adGroup: { id: '5003', name: 'AI Max — Brand Opt-Out', status: 'ENABLED', aiMaxAdGroupSetting: { disableSearchTermMatching: true } },
         adGroupCriterion: {
           resourceName: `customers/${cust}/adGroupCriteria/5003~8004`,

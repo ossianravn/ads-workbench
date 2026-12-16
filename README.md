@@ -31,7 +31,7 @@ It runs in three assistants: **Claude Code** from Anthropic, **Codex** from Open
 | "Where are we wasting money in our Search campaigns?" | The problems that cost the most, each with the amount and the figures behind it |
 | "Why did our cost per lead go up last month?" | The likely causes, kept apart: different searches, dearer clicks, leads that have not been counted yet, or a setting someone changed |
 | "Which searches should we go after for our bookkeeping service?" | Keyword ideas grouped by what the searcher wants, matched to your services and pages, and a list of searches to block from day one |
-| "Plan a Search campaign for our new service." | A proposed structure and budget, with every assumption written out so you can challenge it |
+| "Plan a Search campaign for our new service." | A proposal with every keyword, how closely a search has to match it, how often people search for it, what a click costs and why it is there, plus three ads per group and a budget |
 | "Write the ads and get the campaign ready." | Ads that fit Google's length limits and promise only what you can back up, as files ready for Google Ads Editor |
 | "Block the searches that don't fit us." | A list of searches to block, which you approve before anything changes |
 | "Did last month's changes work?" | A verdict on each change: keep it, do more of it, adjust it, undo it, give it more time, or cannot be judged |
@@ -48,6 +48,16 @@ Ads Workbench includes a made-up Danish accounting firm, Nordic Skat & Revision,
 - **Spend that Google does not itemise.** DKK 500 of the Search spend cannot be traced to any search Google reports. It is shown on a line of its own.
 
 Every finding names the figures it rests on. Where the data is missing, the finding says "unknown".
+
+## It has an opinion on how to run Search
+
+Most tools leave the choices to Google. Ads Workbench follows [a method of its own](plugin/shared/search-method.md):
+
+- **Start narrow.** It proposes exact and phrase keywords, and no broad ones. Google recommends broad match with automatic bidding; Ads Workbench goes the other way so that you see each new search before you put money behind it.
+- **One thing per ad group.** One intention, one page that answers it, and three ads that try different angles.
+- **AI Max stays off.** Google turns it on by default in new campaigns.
+
+You can overrule any of it. It asks why, saves your reason, and does not bring it up again.
 
 ## Nothing changes without your approval
 

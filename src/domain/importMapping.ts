@@ -35,6 +35,7 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   overview_daily: ['segments.date', 'metrics.cost_micros', 'metrics.conversions'],
   overview_conversions: ['segments.conversion_action_name', 'metrics.conversions', 'metrics.all_conversions'],
   // pinned_field is empty for a text that is not pinned, and an answer without any pinned text leaves it out.
+  account_keywords: ['campaign.name', 'ad_group.name', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
   ad_text_performance: ['ad_group_ad.ad.id', 'ad_group_ad_asset_view.field_type', 'asset.text_asset.text', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
 };
 

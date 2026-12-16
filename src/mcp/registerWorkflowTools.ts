@@ -157,7 +157,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_campaign',
     title: 'Plan, validate, and export Search campaigns',
-    description: 'Save CampaignSpec, run 4-layer RSA/claim/editorial checks, export UTF-16LE Ads Editor TSV files, record delivery, or save a SiteBrief.',
+    description: 'Save CampaignSpec, check it against the Search method and its ads for structure, claims and editorial rules, export UTF-16LE Ads Editor TSV files, record delivery, or save a SiteBrief.',
     inputSchema: AdsCampaignWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });

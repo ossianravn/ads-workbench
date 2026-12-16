@@ -1,9 +1,10 @@
-import type { CampaignSpecBody, EditorDeliveryBody, EditorObservation } from '../contracts/campaign.ts';
+import type { CampaignSpecBody } from '../contracts/campaign.ts';
 import { AppError } from '../contracts/errors.ts';
 import { decimalMul, microsToMajor } from './decimal.ts';
 
 export const DEFAULT_EXPORT_PROFILE_ID = 'google-ads-editor-tsv-utf16le-v1';
-export const TARGET_EDITOR_VERSION = '2.8-baseline-unverified-live';
+/** Column names and values are the ones this version of Google Ads Editor lists in its own program. An import has not been tried. */
+export const TARGET_EDITOR_VERSION = '14.14-import-not-tried';
 
 export interface ExportedEditorFile {
   file_name: string;
@@ -77,6 +78,9 @@ export function buildEditorExportFiles(params: {
 
   const { spec, selectedEntityIds } = params;
   const include = (id: string) => !selectedEntityIds || selectedEntityIds.has(id);
+  // A campaign or ad group that already runs is named by the rows inside it. Its own row would also carry a status and a budget,
+  // and could pause it, so it is written only when asked for by name.
+  const includeContainer = (e: { entity_id: string; existing_resource_name?: string }) => (selectedEntityIds ? selectedEntityIds.has(e.entity_id) : !e.existing_resource_name);
   const campById = new Map(spec.entities.campaigns.map((c) => [c.entity_id, c]));
   const agById = new Map(spec.entities.ad_groups.map((ag) => [ag.entity_id, ag]));
   const files: ExportedEditorFile[] = [];
@@ -86,9 +90,9 @@ export function buildEditorExportFiles(params: {
   // 1. Campaigns
   const campRows: string[][] = [];
   const campMap: ExportedEditorFile['row_mappings'] = [];
-  const campHeaders = ['Campaign', 'Campaign type', 'Budget', 'Networks', 'Bid Strategy Type', 'Target CPA', 'Target ROAS', 'Maximum CPC bid limit', 'Campaign status', 'Language'];
+  const campHeaders = ['Campaign', 'Campaign Type', 'Budget', 'Budget type', 'Networks', 'Bid Strategy Type', 'Target CPA', 'Target ROAS', 'Maximum CPC bid limit', 'Campaign Status', 'Languages', 'AI Max', 'EU political ads'];
   for (const c of spec.entities.campaigns) {
-    if (!include(c.entity_id)) continue;
+    if (!includeContainer(c)) continue;
     if (c.budget.type !== 'average_daily') unsupportedFields.push(`${c.entity_id}:budget.type=${c.budget.type}`);
     if (c.bidding.strategy_type === 'OTHER_PLANNING_ONLY') {
       unsupportedFields.push(`${c.entity_id}:bidding.strategy_type=OTHER_PLANNING_ONLY`);
@@ -97,12 +101,16 @@ export function buildEditorExportFiles(params: {
     if (c.goal_ids.length > 0) {
       manualSteps.push(`Verify conversion goal assignment (${c.goal_ids.join(', ')}) for campaign '${c.name}' before posting.`);
     }
+    if (c.eu_political_ads === undefined && !c.existing_resource_name) {
+      manualSteps.push(`State in Editor whether campaign '${c.name}' has EU political ads. Google requires the answer before a new campaign can be posted.`);
+    }
     const networks = c.networks.search_partners ? 'Google Search;Search Partners' : 'Google Search';
     const targetRoasPct = c.bidding.target_roas_ratio ? `${decimalMul(c.bidding.target_roas_ratio, '100', 2)}%` : '';
     campRows.push([
       c.name,
       'Search',
       microsToMajor(c.budget.amount.micros),
+      c.budget.type === 'average_daily' ? 'Daily' : '',
       networks,
       bidStrategyToEditor(c.bidding.strategy_type),
       c.bidding.target_cpa ? microsToMajor(c.bidding.target_cpa.micros) : '',
@@ -110,6 +118,9 @@ export function buildEditorExportFiles(params: {
       c.bidding.max_cpc_bid_limit ? microsToMajor(c.bidding.max_cpc_bid_limit.micros) : '',
       statusToEditor(c.intended_status),
       c.languages.join(';'),
+      // Google turns AI Max on in new Search campaigns. An empty cell leaves an existing campaign's setting alone.
+      c.ai_max === true ? 'Enabled' : c.ai_max === false || !c.existing_resource_name ? 'Disabled' : '',
+      c.eu_political_ads === undefined ? '' : c.eu_political_ads ? 'Has EU political ads' : "Doesn't have EU political ads",
     ]);
     campMap.push({ row_number: campRows.length + 1, entity_id: c.entity_id, entity_family: 'campaign', expected_action: c.existing_resource_name ? 'update' : 'add', intended_status: c.intended_status });
   }
@@ -122,7 +133,7 @@ export function buildEditorExportFiles(params: {
   const locRows: string[][] = [];
   const locMap: ExportedEditorFile['row_mappings'] = [];
   for (const c of spec.entities.campaigns) {
-    if (!include(c.entity_id)) continue;
+    if (!includeContainer(c)) continue;
     for (const locId of c.geography.location_ids) {
       locRows.push([c.name, locId]);
       locMap.push({ row_number: locRows.length + 1, entity_id: c.entity_id, entity_family: 'location', expected_action: 'add', intended_status: null });
@@ -138,14 +149,14 @@ export function buildEditorExportFiles(params: {
   const agRows: string[][] = [];
   const agMap: ExportedEditorFile['row_mappings'] = [];
   for (const ag of spec.entities.ad_groups) {
-    if (!include(ag.entity_id)) continue;
+    if (!includeContainer(ag)) continue;
     const camp = campById.get(ag.campaign_entity_id);
     if (!camp) continue;
     agRows.push([camp.name, ag.name, ag.default_max_cpc ? microsToMajor(ag.default_max_cpc.micros) : '', statusToEditor(ag.intended_status)]);
     agMap.push({ row_number: agRows.length + 1, entity_id: ag.entity_id, entity_family: 'ad_group', expected_action: ag.existing_resource_name ? 'update' : 'add', intended_status: ag.intended_status });
   }
   if (agRows.length > 0) {
-    const tsv = buildTsv(['Campaign', 'Ad group', 'Max CPC', 'Ad group status'], agRows);
+    const tsv = buildTsv(['Campaign', 'Ad Group', 'Max CPC', 'Ad Group Status'], agRows);
     files.push({ file_name: '03-ad-groups.tsv', family: 'ad_groups', import_context: 'Ad groups > Make multiple changes', content_utf16le_bom: tsv.buffer, preview_utf8: tsv.preview, row_mappings: agMap });
   }
 
@@ -162,7 +173,7 @@ export function buildEditorExportFiles(params: {
     kwMap.push({ row_number: kwRows.length + 1, entity_id: kw.entity_id, entity_family: 'positive_keyword', expected_action: kw.existing_resource_name ? 'update' : 'add', intended_status: kw.intended_status });
   }
   if (kwRows.length > 0) {
-    const tsv = buildTsv(['Campaign', 'Ad group', 'Keyword', 'Type', 'Max CPC', 'Final URL', 'Status'], kwRows);
+    const tsv = buildTsv(['Campaign', 'Ad Group', 'Keyword', 'Criterion Type', 'Max CPC', 'Final URL', 'Status'], kwRows);
     files.push({ file_name: '04-positive-keywords.tsv', family: 'positive_keywords', import_context: 'Keywords > Make multiple changes', content_utf16le_bom: tsv.buffer, preview_utf8: tsv.preview, row_mappings: kwMap });
   }
 
@@ -173,16 +184,16 @@ export function buildEditorExportFiles(params: {
     if (!include(neg.entity_id)) continue;
     const camp = campById.get(neg.campaign_entity_id);
     if (!camp) continue;
-    negRows.push([camp.name, neg.text, 'Negative exact']);
+    negRows.push([camp.name, neg.text, 'Negative Exact']);
     negMap.push({ row_number: negRows.length + 1, entity_id: neg.entity_id, entity_family: 'campaign_exact_negative', expected_action: neg.operation, intended_status: null });
   }
   if (negRows.length > 0) {
-    const tsv = buildTsv(['Campaign', 'Keyword', 'Type'], negRows);
+    const tsv = buildTsv(['Campaign', 'Keyword', 'Criterion Type'], negRows);
     files.push({ file_name: '05-campaign-negatives.tsv', family: 'campaign_exact_negatives', import_context: 'Keywords, Negative > Make multiple changes (Campaign-level destination)', content_utf16le_bom: tsv.buffer, preview_utf8: tsv.preview, row_mappings: negMap });
   }
 
   // 6. RSAs (Responsive search ads import context, with #Original support for existing-ad edits)
-  const rsaHeaders: string[] = ['Campaign', 'Ad group'];
+  const rsaHeaders: string[] = ['Campaign', 'Ad Group', 'Ad type'];
   const hasEdits = spec.entities.rsas.some((r) => Boolean(r.original_headlines_for_edit?.length));
   if (hasEdits) {
     rsaHeaders.push('Headline 1#Original', 'Headline 2#Original', 'Headline 3#Original');
@@ -198,7 +209,7 @@ export function buildEditorExportFiles(params: {
     const ag = agById.get(rsa.ad_group_entity_id);
     const camp = ag ? campById.get(ag.campaign_entity_id) : undefined;
     if (!ag || !camp) continue;
-    const row: string[] = [camp.name, ag.name];
+    const row: string[] = [camp.name, ag.name, 'Responsive search ad'];
     if (hasEdits) {
       row.push(rsa.original_headlines_for_edit?.[0] ?? '', rsa.original_headlines_for_edit?.[1] ?? '', rsa.original_headlines_for_edit?.[2] ?? '');
     }
@@ -234,53 +245,5 @@ export function buildEditorExportFiles(params: {
     },
     manual_setup_steps: Array.from(new Set(manualSteps)),
     unsupported_planning_fields: unsupportedFields,
-  };
-}
-
-export function reconcileEditorDelivery(
-  current: EditorDeliveryBody,
-  newObservations: EditorObservation[]
-): EditorDeliveryBody {
-  const allObservations = [...current.observations, ...newObservations];
-  const latestByEntity = new Map<string, EditorObservation['row_outcomes'][number]>();
-  for (const obs of allObservations) {
-    for (const ro of obs.row_outcomes) {
-      latestByEntity.set(`${ro.file_name}:${ro.row_number}:${ro.entity_id}`, ro);
-    }
-  }
-
-  const counts = { expected: current.row_entity_map.length, added: 0, updated: 0, unchanged: 0, skipped: 0, error: 0, unknown: 0 };
-  const remaining: string[] = [...current.manual_setup_steps];
-
-  for (const expected of current.row_entity_map) {
-    const hit = latestByEntity.get(`${expected.file_name}:${expected.row_number}:${expected.entity_id}`);
-    if (!hit) {
-      counts.unknown += 1;
-      remaining.push(`Unobserved row ${expected.file_name}#${expected.row_number} (${expected.entity_id})`);
-      continue;
-    }
-    counts[hit.outcome] += 1;
-    if (hit.outcome === 'error' || hit.outcome === 'skipped') {
-      remaining.push(`${hit.outcome.toUpperCase()} on ${expected.entity_id}: ${hit.diagnostic ?? 'review Editor diagnostic'}`);
-    }
-    if (expected.intended_status && hit.observed_status && expected.intended_status !== hit.observed_status) {
-      remaining.push(`Status mismatch on ${expected.entity_id}: intended ${expected.intended_status}, observed ${hit.observed_status}`);
-    }
-  }
-
-  const stageOrder = ['exported', 'imported', 'checked', 'posted', 'reconciled'] as const;
-  let highestStage = current.stage;
-  for (const obs of newObservations) {
-    if (stageOrder.indexOf(obs.stage) > stageOrder.indexOf(highestStage)) {
-      highestStage = obs.stage;
-    }
-  }
-
-  return {
-    ...current,
-    stage: highestStage,
-    observations: allObservations,
-    reconciled_counts: counts,
-    remaining_work: Array.from(new Set(remaining)),
   };
 }

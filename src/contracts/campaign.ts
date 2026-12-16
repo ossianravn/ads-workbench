@@ -59,6 +59,8 @@ export const CampaignEntitySchema = z.object({
     location_option: z.enum(['presence', 'presence_or_interest']),
   }).strict(),
   languages: z.array(z.string().min(1)),
+  ai_max: z.boolean().optional().describe('Off in a new campaign unless true. For a campaign already in the account, leaving it out keeps its setting.'),
+  eu_political_ads: z.boolean().optional().describe('The advertiser\'s own statement, which Google requires for a new campaign. Ask; never fill it in yourself.'),
   start_date: LocalDateSchema.optional(),
   end_date: LocalDateSchema.optional(),
 }).strict();
@@ -86,6 +88,7 @@ export const PositiveKeywordEntitySchema = z.object({
   current_status: EntityStatusSchema.optional(),
   opportunity_ref: RefSchema.optional(),
   source_refs: z.array(EvidenceRefSchema).default([]),
+  reason: z.string().min(1).optional().describe('Why this keyword and this match type, in one sentence for the reader of the proposal.'),
   final_url: z.string().url().optional(),
   max_cpc: MoneySchema.optional(),
 }).strict();
@@ -122,6 +125,7 @@ export const RsaEntitySchema = z.object({
   path_1: z.string().optional(),
   path_2: z.string().optional(),
   offer_id: IdSchema,
+  angle: z.string().min(1).optional().describe('What sets this ad apart from the others in its ad group: the offer, the proof, or the customer\'s question.'),
   message_refs: z.array(EvidenceRefSchema).default([]),
   field_intents: z.record(z.string(), fieldIntentSchema(z.unknown())).optional(),
 }).strict();
@@ -136,7 +140,7 @@ export const AssetBriefEntitySchema = z.object({
 
 export const ValidationFindingSchema = z.object({
   id: IdSchema,
-  layer: z.enum(['structure', 'claims', 'commercial_fit', 'client_editorial']),
+  layer: z.enum(['structure', 'claims', 'commercial_fit', 'client_editorial', 'method']),
   severity: z.enum(['error', 'review', 'suggestion']),
   entity_id: IdSchema,
   field: z.string().min(1),
@@ -145,6 +149,13 @@ export const ValidationFindingSchema = z.object({
   evidence_refs: z.array(EvidenceRefSchema).default([]),
   explanation: z.string().min(1),
   proposed_correction: z.string().optional(),
+}).strict();
+
+/** A decision to depart from the Search method, and why. Without entity_id it covers the whole draft; a campaign or ad group covers everything in it. */
+export const MethodOverrideSchema = z.object({
+  rule_id: z.string().startsWith('METHOD_'),
+  entity_id: IdSchema.optional(),
+  reason: z.string().min(1),
 }).strict();
 
 export const CampaignSpecBodySchema = z.object({
@@ -167,6 +178,7 @@ export const CampaignSpecBodySchema = z.object({
   experiment_ref: RefSchema.optional(),
   evaluation_spec: z.record(z.string(), z.unknown()),
   validation_findings: z.array(ValidationFindingSchema).default([]),
+  method_overrides: z.array(MethodOverrideSchema).default([]),
   export_profile_id: z.string().min(1).default('google-ads-editor-tsv-utf16le-v1'),
 }).strict();
 

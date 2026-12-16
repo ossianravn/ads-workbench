@@ -1,13 +1,29 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FindingBody } from '../contracts/analysis.ts';
+import type { CampaignSpecBody } from '../contracts/campaign.ts';
 import type { RecordEnvelope, RecordKind } from '../contracts/common.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import type { AdsArtifactInput, AdsNextInput } from '../contracts/mcpWorkflows.ts';
 import type { NextActionItem, OutcomeBody } from '../contracts/outcomes.ts';
+import type { AccountProfileBody } from '../contracts/profile.ts';
 import { renderArtifactDocument } from '../domain/artifactRenderer.ts';
+import { renderCampaignReview } from '../domain/campaignReview.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
+import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import type { AppContext } from './context.ts';
+import { reviewDraft } from './draftReview.ts';
+
+/** A campaign draft as a proposal to read, instead of the saved record. Null for anything else. */
+function readableProposal(ctx: AppContext, ws: WorkspaceDb, input: Extract<AdsArtifactInput, { action: 'render' }>, records: Array<RecordEnvelope<unknown>>) {
+  const draft = records[0];
+  if (input.template !== 'campaign_review' || input.format !== 'markdown' || records.length !== 1 || draft?.kind !== 'campaign') return null;
+  const spec = draft as RecordEnvelope<CampaignSpecBody>;
+  const profile = ws.records.getRevision<AccountProfileBody>('profile', spec.body.profile_id, spec.body.profile_revision);
+  if (!profile) return null;
+  const review = reviewDraft(ctx, ws, spec, profile);
+  return { content: renderCampaignReview(spec.body, review.keywords, review.method), mime_type: 'text/markdown', extension: 'md' };
+}
 
 export async function handleNext(ctx: AppContext, input: AdsNextInput): Promise<ResultEnvelope<unknown>> {
   const ws = ctx.requireWorkspace(input.workspace_id);
@@ -130,7 +146,7 @@ export async function handleArtifact(ctx: AppContext, input: AdsArtifactInput): 
     loaded.push(found);
   }
 
-  const rendered = renderArtifactDocument({ template: input.template, format: input.format, records: loaded, narrative: input.narrative });
+  const rendered = readableProposal(ctx, ws, input, loaded) ?? renderArtifactDocument({ template: input.template, format: input.format, records: loaded, narrative: input.narrative });
   const modes = Array.from(new Set(loaded.map((r) => r.source_mode)));
   const art = ws.artifacts.writeArtifact({
     subdir: 'artifacts',

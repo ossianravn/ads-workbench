@@ -9,7 +9,7 @@ const METRICS = [
 ];
 const METRIC_FIELDS = METRICS.map((m) => m.name).join(', ');
 
-function methodRecipe(recipe_id: string, fields: Pick<RecipeDefinition, 'resource' | 'dimensions' | 'grain_keys' | 'compileQuery'>): RecipeDefinition {
+function methodRecipe(recipe_id: string, fields: Pick<RecipeDefinition, 'resource' | 'dimensions' | 'grain_keys' | 'compileQuery'> & Partial<RecipeDefinition>): RecipeDefinition {
   return {
     recipe_id,
     version: RECIPE_VERSIONS[recipe_id]!,
@@ -24,11 +24,47 @@ function methodRecipe(recipe_id: string, fields: Pick<RecipeDefinition, 'resourc
   };
 }
 
+const ACCOUNT_KEYWORDS = "SELECT campaign.id, campaign.name, ad_group.id, ad_group.name, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'";
+const TEXT_FILTER = 'ad_group_criterion.keyword.text REGEXP_MATCH';
+const TEXTS_PER_QUERY = 60;
+
+/** A keyword as a search pattern: anything but letters, digits, spaces and hyphens matches any one character, so nothing needs escaping. */
+const asPattern = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('da-DK').replace(/[^\p{L}\p{N} -]/gu, '.');
+
+/** Looks up only these keywords. Google's IN tells capitals apart, and a keyword can be saved with them, so this uses a pattern that does not. */
+export function compactAccountKeywordQueries(texts: string[]): string[] {
+  const patterns = [...new Set(texts.map(asPattern))];
+  const queries: string[] = [];
+  for (let i = 0; i < patterns.length; i += TEXTS_PER_QUERY) {
+    queries.push(`${ACCOUNT_KEYWORDS} AND ${TEXT_FILTER} '(?i)(${patterns.slice(i, i + TEXTS_PER_QUERY).join('|')})'`);
+  }
+  return queries;
+}
+
+/** Whether the answer to an account_keywords query would show this keyword if the account had it. */
+export function asksFor(query: string): (text: string) => boolean {
+  if (!query.includes('FROM ad_group_criterion')) return () => false;
+  if (!query.includes(TEXT_FILTER)) return () => true;
+  const asked = new Set((/REGEXP_MATCH '\(\?i\)\((.*?)\)'/.exec(query)?.[1] ?? '').split('|'));
+  return (text) => asked.has(asPattern(text));
+}
+
 /**
  * What the Search method reads: totals over the whole period instead of one row per day, with the most
  * expensive first, so an answer that is cut short still holds what matters most.
  */
 export const METHOD_RECIPES: Record<string, RecipeDefinition> = {
+  // The keywords that can show ads today, to leave them out of a new campaign and out of the missed opportunities.
+  account_keywords: methodRecipe('account_keywords', {
+    resource: 'ad_group_criterion',
+    category: 'config',
+    dimensions: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
+    metrics: [],
+    grain_keys: ['ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
+    date_basis: null,
+    requires_date_window: false,
+    compileQuery: ({ campaignIds }) => `${ACCOUNT_KEYWORDS}${campaignFilter(campaignIds)}`,
+  }),
   // One row per headline or description in an ad. creative_configuration holds the same texts as a list
   // inside one field, and tools that return a flat table leave that field out without saying so.
   ad_text_performance: methodRecipe('ad_text_performance', {
