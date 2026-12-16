@@ -3,6 +3,7 @@ import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.t
 import type { AdsAccountsInput, AdsProfileInput, AdsRecordInput, AdsWorkspaceInput } from '../contracts/mcpCore.ts';
 import type { AccountProfileBody } from '../contracts/profile.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
+import { requireTypedSearches } from '../domain/unwantedSearches.ts';
 import { exportWorkspaceBundle } from '../store/bundleExport.ts';
 import { importWorkspaceBundle } from '../store/bundleImport.ts';
 import type { AppContext } from './context.ts';
@@ -196,6 +197,7 @@ export async function handleProfile(ctx: AppContext, input: AdsProfileInput): Pr
   const digest = canonicalDigest(input);
   const cached = ws.jobs.checkIdempotency<ResultEnvelope<unknown>>('ads_profile.upsert', input.request_id, digest);
   if (cached) return cached;
+  requireTypedSearches(input.profile.body);
 
   const saved = ws.records.saveRevision({
     kind: 'profile',

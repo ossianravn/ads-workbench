@@ -9,6 +9,7 @@ import { fetchAllCccCandidates, normalizeCccCandidate, validateCccStartInput } f
 import { currentVersions } from '../version.ts';
 import type { AppContext } from './context.ts';
 import { failJobOnThrow } from './jobSupport.ts';
+import { keywordSourceFor, otherKeywordSources } from './keywordSources.ts';
 import { saveResearchRecord } from './researchRecords.ts';
 
 export async function handleResearch(ctx: AppContext, input: AdsResearchInput): Promise<ResultEnvelope<unknown>> {
@@ -19,18 +20,17 @@ export async function handleResearch(ctx: AppContext, input: AdsResearchInput): 
   const ws = ctx.requireWorkspace(input.workspace_id);
   const digest = canonicalDigest(input);
   const req = input.request;
+  if (!keywordSourceFor(ctx, ws, req)) return otherKeywordSources(ws, input.request_id);
   const dedupedSeeds = Array.from(new Set(req.seed_topics.map((s) => s.trim()).filter(Boolean)));
-  if (req.provider === 'ccc') {
-    for (const seed of dedupedSeeds) {
-      validateCccStartInput({
-        topic: seed,
-        country_name: req.country,
-        language_code: req.language,
-        fit_filter: req.fit_filter,
-        minimum_topic_fit: req.minimum_topic_fit,
-        knowledge_base_document_id: req.ccc_knowledge_base_document_id,
-      });
-    }
+  for (const seed of dedupedSeeds) {
+    validateCccStartInput({
+      topic: seed,
+      country_name: req.country,
+      language_code: req.language,
+      fit_filter: req.fit_filter,
+      minimum_topic_fit: req.minimum_topic_fit,
+      knowledge_base_document_id: req.ccc_knowledge_base_document_id,
+    });
   }
 
   const { job, existing } = ws.jobs.createOrGetJob({
@@ -81,7 +81,11 @@ async function runResearchJobBody(ctx: AppContext, workspaceId: string, jobId: s
   const childRuns = (job.payload.child_runs as Record<string, { child_request_id: string; external_run_id?: number; status: string }>) ?? {};
   ws.jobs.updateJob(jobId, { state: 'running', owner_instance_id: ctx.instanceId, started_at: job.started_at ?? new Date().toISOString() });
 
-  const { provider, source_mode } = ctx.resolveCccProvider(req.connection_id);
+  const source = keywordSourceFor(ctx, ws, req);
+  if (!source) {
+    throw new AppError({ code: 'AUTH_REQUIRED', message: 'This research has no keyword source to continue with. Start it again with ads_research to see where keywords can come from.', retryable: false, operation: 'ads_research.resume' });
+  }
+  const { provider, source_mode } = source;
   const sourceSet = new Set(req.source_families);
   const allCandidates: KeywordEvidence[] = [];
   const rawPayloads: unknown[] = [];

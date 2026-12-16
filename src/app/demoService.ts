@@ -10,6 +10,7 @@ import {
 } from '../providers/synthetic/configFixtures.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
+import { METHOD_RECIPES } from '../domain/recipesMethod.ts';
 import { OVERVIEW_RECIPES } from '../domain/recipesOverview.ts';
 import type { AppContext } from './context.ts';
 import { handleAccounts, handleProfile, handleWorkspace } from './workspaceService.ts';
@@ -38,6 +39,7 @@ export const DEMO_RECIPE_IDS = [
   'ai_max_combinations',
   'ai_max_expanded_urls',
   ...Object.keys(OVERVIEW_RECIPES),
+  ...Object.keys(METHOD_RECIPES),
 ];
 
 export const DEMO_SCOPE: Scope = {

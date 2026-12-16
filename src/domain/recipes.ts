@@ -1,6 +1,7 @@
 import { AppError } from '../contracts/errors.ts';
 import { GOOGLE_ADS_API_VERSION, RECIPE_VERSIONS } from '../version.ts';
 import { CHANGE_LIMIT, CONFIG_RECIPES, campaignFilter, dateBetween, singleCampaignFilter, type RecipeDefinition } from './recipesConfig.ts';
+import { METHOD_RECIPES } from './recipesMethod.ts';
 import { OVERVIEW_RECIPES } from './recipesOverview.ts';
 
 export type { RecipeDefinition } from './recipesConfig.ts';
@@ -267,6 +268,7 @@ export const RECIPES: Record<string, RecipeDefinition> = {
   ...CONFIG_RECIPES,
   ...METRIC_AND_AIMAX_RECIPES,
   ...OVERVIEW_RECIPES,
+  ...METHOD_RECIPES,
 };
 
 export function getRecipe(recipeId: string): RecipeDefinition {

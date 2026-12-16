@@ -105,6 +105,7 @@ export const ResultEnvelopeSchema = z.object({
 }).strict();
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
+export type FieldError = z.infer<typeof FieldErrorSchema>;
 export type WorkbenchError = z.infer<typeof WorkbenchErrorSchema>;
 export type JobState = z.infer<typeof JobStateSchema>;
 export type JobHandle = z.infer<typeof JobHandleSchema>;

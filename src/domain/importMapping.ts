@@ -34,7 +34,21 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   // Without campaign.id these two cover the whole account, which is what an overview of everything reads.
   overview_daily: ['segments.date', 'metrics.cost_micros', 'metrics.conversions'],
   overview_conversions: ['segments.conversion_action_name', 'metrics.conversions', 'metrics.all_conversions'],
+  // pinned_field is empty for a text that is not pinned, and an answer without any pinned text leaves it out.
+  ad_text_performance: ['ad_group_ad.ad.id', 'ad_group_ad_asset_view.field_type', 'asset.text_asset.text', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
 };
+
+/**
+ * Fields the query selected that no row of the answer holds. Google leaves out a field without a value,
+ * and a tool that returns a flat table drops every field that holds a list, without saying so.
+ */
+export function selectedButAbsent(query: string, rows: Row[]): string[] {
+  const selected = /^\s*SELECT\s+([\s\S]+?)\s+FROM\s/i.exec(query)?.[1]?.split(',').map((field) => field.trim()).filter(Boolean) ?? [];
+  if (rows.length === 0) return [];
+  const present = new Set(rows.flatMap((row) => Object.entries(row).filter(([, value]) => value !== null && value !== undefined).map(([key]) => key)));
+  // Asking for a resource ("campaign.network_settings") can come back as its parts.
+  return selected.filter((field) => !present.has(field) && ![...present].some((key) => key.startsWith(`${field}.`)));
+}
 
 const API_NAME_FIELDS = ['segments.conversion_lag_bucket'];
 

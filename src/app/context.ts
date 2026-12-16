@@ -148,10 +148,8 @@ export class AppContext {
     });
   }
 
-  resolveCccProvider(connectionId?: string): { provider: CccProvider; source_mode: DataMode } {
-    if (!connectionId || connectionId === 'synthetic-default' || connectionId === 'synthetic-ccc') {
-      return { provider: this.syntheticCcc, source_mode: 'synthetic' };
-    }
+  /** A configured CCC connection. The example's made-up keywords are never a fallback: see keywordSourceFor. */
+  resolveCccProvider(connectionId: string): CccProvider {
     const desc = this.dataStore.getConnection(connectionId);
     if (!desc || desc.provider !== 'ccc') {
       throw new AppError({
@@ -161,15 +159,12 @@ export class AppContext {
         operation: 'ccc.resolve',
       });
     }
-    return {
-      provider: new LiveCccProvider({
-        dataStore: this.dataStore,
-        credentials: this.credentials,
-        connectionId,
-        fetchImpl: this.liveFetchImpl,
-      }),
-      source_mode: 'live',
-    };
+    return new LiveCccProvider({
+      dataStore: this.dataStore,
+      credentials: this.credentials,
+      connectionId,
+      fetchImpl: this.liveFetchImpl,
+    });
   }
 
   assertScopeMatchesWorkspace(scope: Scope, otherScope?: Scope): void {

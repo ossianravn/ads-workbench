@@ -4,11 +4,12 @@ import type { AccountProfileBody } from '../contracts/profile.ts';
 import { DECISION_DATE, RULE_VERSIONS } from '../version.ts';
 import { computeConversionMaturity, computeVisibleQueryCoverage } from './analysisMetrics.ts';
 import { microsToMajor } from './decimal.ts';
-import { containsPhrase, totalsBySearchTerm } from './controlMath.ts';
+import { totalsBySearchTerm } from './controlMath.ts';
 import { DELIVERY_CONTROLS } from './deliveryControls.ts';
 import { checkExpandedPages, checkGoalMembership } from './goalControls.ts';
 import { checkImpressionShare } from './impressionShare.ts';
 import { checkNegativeCollisions } from './negativeMatch.ts';
+import { findUnwantedSearches } from './unwantedSearches.ts';
 
 export interface ControlEvaluationInput {
   snapshotId: string;
@@ -130,7 +131,6 @@ export function evaluateSearchControls(input: ControlEvaluationInput): ControlEv
 
   // INT-01 & INT-02: Search-term business mismatch vs relevant underperforming + collisions
   const stRows = ds.search_terms?.rows ?? [];
-  const excludedTokens = input.profile.offers.flatMap((o) => o.excluded_demand).map((s) => s.toLocaleLowerCase('da-DK'));
   const kwRows = ds.ad_group_keyword_configuration?.rows ?? [];
   const negRows = ds.negative_configuration?.rows ?? [];
 
@@ -139,17 +139,18 @@ export function evaluateSearchControls(input: ControlEvaluationInput): ControlEv
       missing.push('search_terms');
       rules.push({ rule_id: 'INT-01', rule_version: RULE_VERSIONS['INT-01']!, kind: 'technical_diagnostic', outcome: 'unknown', prerequisites: ['search_terms'], missing_prerequisites: ['search_terms'], reason: 'No search_terms dataset collected.', evidence_refs: [] });
     } else {
-      const mismatches = totalsBySearchTerm(stRows).filter((t) => excludedTokens.some((ex) => containsPhrase(t.term, ex)));
+      const { outcome, reason, matches: mismatches } = findUnwantedSearches(totalsBySearchTerm(stRows), input.profile);
       const mismatchMicros = mismatches.reduce((sum, t) => sum + t.costMicros, 0n);
       const cov = ds.campaign_daily ? computeVisibleQueryCoverage({ visibleSearchTermRows: stRows, campaignDailyRows: ds.campaign_daily.rows, currency: input.currency }) : null;
       rules.push({
         rule_id: 'INT-01',
         rule_version: RULE_VERSIONS['INT-01']!,
         kind: 'technical_diagnostic',
-        outcome: mismatches.length > 0 ? 'fail' : 'pass',
+        outcome,
         prerequisites: ['search_terms', 'campaign_daily'],
         missing_prerequisites: [],
-        reason: `${mismatches.length} search term(s) match demand the business profile excludes${mismatches.length > 0 ? `, ${microsToMajor(mismatchMicros)} ${input.currency} in total` : ''}. ${cov ? cov.explanation : ''}`,
+        reason: `${reason}${mismatches.length > 0 ? ` Together they cost ${microsToMajor(mismatchMicros)} ${input.currency}.` : ''} ${cov ? cov.explanation : ''}`.trim(),
+        next_observation: outcome === 'unknown' ? 'Ask which searches the business never wants to pay for, and save the words themselves in the business profile.' : undefined,
         evidence_refs: refOf('search_terms'),
       });
 
@@ -220,7 +221,7 @@ export function evaluateSearchControls(input: ControlEvaluationInput): ControlEv
   addSimpleRule('IS-01', 'technical_diagnostic', 'search_delivery_constraints', () => checkImpressionShare(ds.search_delivery_constraints?.rows ?? [], campRows));
 
   // STR-01, NET-01, SCHED-01, BID-01, BUD-01, AD-01, PAGE-01, CHANGE-01
-  const controlData = { rows: (recipeId: string) => ds[recipeId]?.rows ?? [], currency: input.currency };
+  const controlData = { rows: (recipeId: string) => ds[recipeId]?.rows ?? [], isWhole: (recipeId: string) => ds[recipeId]?.collector_status === 'complete', currency: input.currency };
   for (const control of DELIVERY_CONTROLS) {
     if (!want(control.id)) continue;
     const unavailable = control.requires.filter((r) => !ds[r] || ds[r]!.collector_status === 'unsupported' || ds[r]!.collector_status === 'failed');

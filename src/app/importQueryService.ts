@@ -5,7 +5,7 @@ import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.t
 import type { AdsImportInput, AdsQueryInput } from '../contracts/mcpCore.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
 import { changeEventsFromRows } from '../domain/changeEvents.ts';
-import { columnTargets, mapImportedRows } from '../domain/importMapping.ts';
+import { columnTargets, mapImportedRows, selectedButAbsent } from '../domain/importMapping.ts';
 import { executeDatasetQuery } from '../domain/queryEngine.ts';
 import { RECIPES } from '../domain/recipes.ts';
 import { normalizeGoogleAdsRow } from '../providers/google-ads/normalize.ts';
@@ -197,15 +197,20 @@ export async function handleImport(ctx: AppContext, input: AdsImportInput): Prom
     reviewable = datasets.map((d) => d.recipe_id).filter((id) => Boolean(RECIPES[id]));
   }
 
+  const absent = mapped && typeof given.query === 'string' ? selectedButAbsent(given.query, mapped.rows) : [];
+  const absentNote = absent.length > 0
+    ? [`No row of this answer holds ${absent.join(', ')}, which the query asked for. Google leaves out a field without a value, but some tools drop every field that holds a list. A check that needs such a field says so instead of judging it.${absent.some((field) => field.includes('responsive_search_ad')) ? " The answer to 'ad_text_performance' holds the same ad texts, one per row." : ''}`]
+    : [];
+
   const resp = okEnvelope({
     workspace_id: ws.workspaceId,
     request_id: input.request_id,
     status: partial ? 'partial' : 'completed',
     summary: `Imported ${reviewRows.length} row(s) (${parsed.format}) into dataset ${datasetId} (${parsed.rejected_rows.length} rejected${repeats > 0 ? `, ${repeats} repeated row(s) dropped` : ''}).${mapping.truncated === true ? ' Marked as cut short: checks that read it run on part of the data.' : ''}${roundCount ? ` Exactly ${parsed.normalized_rows.length} rows is where tools often cut an answer: check that this one is whole, and if it is not, get the rest or import it again with mapping.truncated: true.` : ''}${emptyAnswer ? ` The review reads an empty answer as Google returning nothing for '${reviewRecipe}'.` : ''}${reviewable ? ` Snapshot ${snapshotId} now holds ${reviewable.length} report(s) the review can read${reviewable.length > 0 ? `: ${reviewable.join(', ')}` : '; pass mapping.recipe_id to file a report under the recipe it stands in for'}.` : ''}`,
     source_modes: ['imported'],
-    data: { dataset_id: datasetId, snapshot_id: snapshotId, format: parsed.format, scope, manifest, rejected_rows: parsed.rejected_rows, envelopes_meta: parsed.envelopes_meta, ...(mapped ? { applied_columns: mapped.applied_columns } : {}), ...(reviewable ? { reviewable_recipes: reviewable } : {}) },
+    data: { dataset_id: datasetId, snapshot_id: snapshotId, format: parsed.format, scope, manifest, rejected_rows: parsed.rejected_rows, envelopes_meta: parsed.envelopes_meta, ...(mapped ? { applied_columns: mapped.applied_columns } : {}), ...(reviewable ? { reviewable_recipes: reviewable } : {}), ...(absent.length > 0 ? { absent_fields: absent } : {}) },
     refs: [{ dataset_id: datasetId, artifact_id: normArt.artifact_id }, ...(reviewable ? [{ snapshot_id: snapshotId }] : [])],
-    limitations: manifest.source.limitations ?? [],
+    limitations: [...(manifest.source.limitations ?? []), ...absentNote],
   });
   ws.jobs.saveIdempotency('ads_import', input.request_id, digest, resp);
   return resp;

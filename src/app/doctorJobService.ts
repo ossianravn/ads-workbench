@@ -93,7 +93,9 @@ export async function handleDoctor(ctx: AppContext, input: AdsDoctorInput): Prom
   }
 
   ops.push(
-    { id: 'research.ccc', mode: 'read', state: 'available', basis: 'configured', observed_at: now, evidence_refs: [], reason: 'CCC26 adapter ready (synthetic mode available offline; configure ccc connection for live runs).' },
+    ctx.dataStore.listConnections().some((c) => c.provider === 'ccc')
+      ? { id: 'research.ccc', mode: 'read', state: 'available', basis: 'configured', observed_at: now, evidence_refs: [], reason: 'A CCC connection is configured, so ads_research can look keywords up itself.' }
+      : { id: 'research.ccc', mode: 'read', state: 'unavailable', basis: 'configured', observed_at: now, evidence_refs: [], reason: 'The plugin has no keyword source of its own. Only the built-in example has ready-made keywords.', next_action: 'Call ads_research(start): its answer lists where else keywords can come from.' },
     { id: 'campaign.editor_export', mode: 'prepare', state: 'available', basis: 'configured', observed_at: now, evidence_refs: [], reason: 'UTF-16LE BOM TSV Google Ads Editor export and delivery reconciliation ready.' },
     { id: 'computer_use.open_cu', mode: 'read', state: 'unavailable', basis: 'configured', observed_at: now, evidence_refs: [], reason: 'Optional open-cu desktop companion is not configured in core v0.1.' }
   );

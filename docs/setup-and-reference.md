@@ -53,7 +53,7 @@ Each control returns `pass`, `fail`, `unknown` or `not_applicable`, with its evi
 | `MEAS-01` | A secondary conversion action counts toward bidding through a campaign's custom goal, or an enabled Search campaign bids on no goal that holds an enabled primary action. Answers `unknown` when the conversion actions or the goals the campaign bids on were not collected |
 | `MEAS-02` | An imported change history shows a conversion action edited during the period. Google's API does not report such edits, so on API data it answers `unknown` |
 | `MEAS-03` | Many conversions arrive more than two days after the click, so recent days are incomplete |
-| `INT-01` | Search terms match demand the business profile excludes |
+| `INT-01` | Search terms contain one of the unwanted searches saved in the business profile. Answers `unknown` when none are saved |
 | `INT-02` | Never in 0.1: it passes when negatives and keywords were collected |
 | `STR-01` | The same keyword and match type is active in more than one ad group |
 | `GEO-01` | Location targeting is set to "presence or interest" |

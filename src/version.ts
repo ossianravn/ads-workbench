@@ -42,13 +42,14 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   overview_campaigns_before: '1.0.0',
   overview_daily: '1.0.0',
   overview_conversions: '1.0.0',
+  ad_text_performance: '1.0.0',
 };
 
 export const RULE_VERSIONS: Record<string, string> = {
   'MEAS-01': '1.3.0',
   'MEAS-02': '1.1.0',
   'MEAS-03': '1.0.0',
-  'INT-01': '1.1.0',
+  'INT-01': '1.2.0',
   'INT-02': '1.0.0',
   'STR-01': '1.1.0',
   'GEO-01': '1.0.0',
@@ -58,7 +59,7 @@ export const RULE_VERSIONS: Record<string, string> = {
   'BID-01': '1.1.0',
   'BUD-01': '1.1.0',
   'IS-01': '1.1.0',
-  'AD-01': '1.1.1',
+  'AD-01': '1.2.0',
   'PAGE-01': '1.1.1',
   'CHANGE-01': '1.2.0',
   'AI-01': '1.2.0',

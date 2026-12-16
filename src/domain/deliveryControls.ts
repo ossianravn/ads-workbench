@@ -7,6 +7,8 @@ type Outcome = { outcome: RuleResult['outcome']; reason: string; next?: string }
 
 export interface ControlData {
   rows(recipeId: string): Row[];
+  /** False for an answer that was cut short or not collected. */
+  isWhole(recipeId: string): boolean;
   currency: string;
 }
 
@@ -30,6 +32,27 @@ function searchCampaigns(d: ControlData): Map<string, Row> {
   return out;
 }
 const label = (camps: Map<string, Row>, id: string) => `'${str(camps.get(id)?.['campaign.name']) || id}'`;
+
+/**
+ * How many headlines and descriptions an ad holds, or null when the data does not say. The ad's own
+ * lists come first; tools that return a flat table drop them, and then the rows with one text each
+ * are counted, but only from a whole answer: a missing row would make an ad look thinner than it is.
+ */
+function countAdTexts(d: ControlData): (ad: Row) => { headlines: number; descriptions: number } | null {
+  const size = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  const texts = new Map<string, Set<string>>();
+  for (const r of d.isWhole('ad_text_performance') ? d.rows('ad_text_performance') : []) {
+    const key = `${str(r['ad_group_ad.ad.id'])}/${str(r['ad_group_ad_asset_view.field_type'])}`;
+    if (!texts.has(key)) texts.set(key, new Set());
+    texts.get(key)!.add(str(r['asset.text_asset.text']));
+  }
+  return (ad) => {
+    const id = str(ad['ad_group_ad.ad.id']);
+    const headlines = size(ad['ad_group_ad.ad.responsive_search_ad.headlines']) || (texts.get(`${id}/HEADLINE`)?.size ?? 0);
+    const descriptions = size(ad['ad_group_ad.ad.responsive_search_ad.descriptions']) || (texts.get(`${id}/DESCRIPTION`)?.size ?? 0);
+    return headlines > 0 ? { headlines, descriptions } : null;
+  };
+}
 
 const CONVERSION_BIDDING = new Set(['TARGET_CPA', 'MAXIMIZE_CONVERSIONS', 'TARGET_ROAS', 'MAXIMIZE_CONVERSION_VALUE']);
 const VALUE_BIDDING = new Set(['TARGET_ROAS', 'MAXIMIZE_CONVERSION_VALUE']);
@@ -201,11 +224,9 @@ export const DELIVERY_CONTROLS: DeliveryControl[] = [
       const groupOf = (r: Row) => `${str(r['campaign.id'])}/${str(r['ad_group.id'])}`;
       const disapproved = ads.filter((a) => str(a['ad_group_ad.policy_summary.approval_status']) === 'DISAPPROVED');
       const limited = ads.filter((a) => ['APPROVED_LIMITED', 'AREA_OF_INTEREST_ONLY'].includes(str(a['ad_group_ad.policy_summary.approval_status'])));
-      const size = (v: unknown) => (Array.isArray(v) ? v.length : 0);
-      const minimal = ads.filter(
-        (a) => str(a['ad_group_ad.ad.type']) === 'RESPONSIVE_SEARCH_AD' && size(a['ad_group_ad.ad.responsive_search_ad.headlines']) > 0 &&
-          size(a['ad_group_ad.ad.responsive_search_ad.headlines']) <= 3 && size(a['ad_group_ad.ad.responsive_search_ad.descriptions']) <= 2
-      );
+      const textCounts = countAdTexts(d);
+      const responsive = ads.filter((a) => str(a['ad_group_ad.ad.type']) === 'RESPONSIVE_SEARCH_AD').map(textCounts);
+      const minimal = responsive.filter((t) => t !== null && t.headlines <= 3 && t.descriptions <= 2);
       const withAds = new Set(ads.map(groupOf));
       const keywordGroups = new Set(
         d.rows('ad_group_keyword_configuration')
@@ -218,8 +239,8 @@ export const DELIVERY_CONTROLS: DeliveryControl[] = [
         ...(withoutAds.length > 0 ? [`${withoutAds.length} ad group(s) have active keywords but no enabled ad`] : []),
         ...(minimal.length > 0 ? [`${minimal.length} responsive search ad(s) hold only the minimum of 3 headlines and 2 descriptions, so Google has nothing to test against each other`] : []),
       ];
-      const unread = ads.filter((a) => str(a['ad_group_ad.ad.type']) === 'RESPONSIVE_SEARCH_AD' && size(a['ad_group_ad.ad.responsive_search_ad.headlines']) === 0).length;
-      const note = `${limited.length > 0 ? ` ${limited.length} ad(s) are approved with limits.` : ''}${unread > 0 ? ` The text of ${unread} responsive search ad(s) was not in the data, so their headline count is unchecked.` : ''}`;
+      const unread = responsive.filter((t) => t === null).length;
+      const note = `${limited.length > 0 ? ` ${limited.length} ad(s) are approved with limits.` : ''}${unread > 0 ? ` The text of ${unread} responsive search ad(s) was not in the data, so their headline count is unchecked; a whole answer to 'ad_text_performance' holds it.` : ''}`;
       if (problems.length > 0) return { outcome: 'fail', reason: `${list(problems)}.${note}`, next: 'Fix disapprovals first, then give thin ads more headlines backed by the business profile.' };
       if (ads.length === 0) return { outcome: 'unknown', reason: 'No enabled ads were collected for Search campaigns.', next: "Collect 'creative_configuration' for the Search campaigns." };
       return { outcome: 'pass', reason: `${ads.length} enabled ad(s): none disapproved${unread < ads.length ? ', none at the bare minimum of text' : ''}, and every ad group with active keywords has an ad.${note}` };
