@@ -3,7 +3,7 @@ import { fewerThanExpected, moreThanExpected, num, resultMovingKinds, str, type 
 import { windowBefore } from './recipesOverview.ts';
 
 /** How a campaign's conversions compare with what its peers get for the same spend. */
-export type Verdict = 'cheaper' | 'in_line' | 'dearer' | 'too_early' | 'alone';
+export type Verdict = 'cheaper' | 'in_line' | 'dearer' | 'too_early' | 'unclear' | 'alone';
 
 export interface Totals {
   cost: number;
@@ -21,7 +21,7 @@ export interface OverviewCampaign extends Totals {
   limits: string[];
   brand: boolean;
   before: Totals | null;
-  /** Conversions the same spend brings in the other campaigns of its kind (brand or not). Null without any to compare with. */
+  /** Conversions the same spend brings in the other campaigns of its kind (brand or not). Null without any to compare with, or when one of them decides the answer. */
   expected: number | null;
   verdict: Verdict;
   impression_share: number | null;
@@ -83,13 +83,26 @@ function inFocus(row: Row, focus: OverviewFocus): boolean {
   return !wanted || str(row['campaign.name']).toLocaleLowerCase('da-DK').includes(wanted);
 }
 
-function judge(campaign: Totals, peers: Totals): Pick<OverviewCampaign, 'expected' | 'verdict'> {
+type Judgement = Pick<OverviewCampaign, 'expected' | 'verdict'>;
+
+function compare(campaign: Totals, peers: Totals): Judgement {
   const fewer = fewerThanExpected({ cost: campaign.cost, conv: campaign.conversions }, { cost: peers.cost, conv: peers.conversions });
   // The only brand campaign, for example: there is nothing of its kind to hold it against.
   if (!fewer) return { expected: null, verdict: 'alone' };
   if (fewer.flagged) return { expected: fewer.expected, verdict: 'dearer' };
   if (moreThanExpected(campaign.conversions, fewer.expected)) return { expected: fewer.expected, verdict: 'cheaper' };
   return { expected: fewer.expected, verdict: fewer.expected < ENOUGH_EXPECTED ? 'too_early' : 'in_line' };
+}
+
+/**
+ * Campaigns of one kind differ by more than chance. A small one that converts far better than the rest can
+ * set the whole yardstick, so "cheaper" and "dearer" must hold with any one of the others left out.
+ */
+function judge(campaign: Totals, peers: Totals[]): Judgement {
+  const against = compare(campaign, peers.reduce(add, ZERO));
+  if (against.verdict !== 'dearer' && against.verdict !== 'cheaper') return against;
+  const holds = peers.every((out) => compare(campaign, peers.filter((p) => p !== out).reduce(add, ZERO)).verdict === against.verdict);
+  return holds ? against : { expected: null, verdict: 'unclear' };
 }
 
 function campaignsOf(rows: Row[], rowsBefore: Row[] | null, focus: OverviewFocus): OverviewCampaign[] {
@@ -104,7 +117,7 @@ function campaignsOf(rows: Row[], rowsBefore: Row[] | null, focus: OverviewFocus
   return all
     .filter((c) => inFocus(c.row, focus))
     .map((c) => {
-      const peers = all.filter((p) => p !== c && p.brand === c.brand).reduce((sum, p) => add(sum, p.totals), ZERO);
+      const peers = all.filter((p) => p !== c && p.brand === c.brand).map((p) => p.totals);
       return {
         id: c.id,
         name: c.name,

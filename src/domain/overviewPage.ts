@@ -112,7 +112,7 @@ function campaignTable(facts: OverviewFacts, words: OverviewWords): string {
         ];
       })
     ),
-    t.verdict_basis
+    facts.campaigns.some((c) => c.verdict === 'unclear') ? `${t.verdict_basis} ${t.unclear_basis}` : t.verdict_basis
   );
 }
 

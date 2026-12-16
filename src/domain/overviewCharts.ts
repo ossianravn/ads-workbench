@@ -30,7 +30,7 @@ const COLOR = {
   quiet: 'var(--quiet, #8a8a8a)',
 };
 
-const VERDICT_COLOR: Record<Verdict, string> = { cheaper: COLOR.good, in_line: COLOR.now, dearer: COLOR.critical, too_early: COLOR.quiet, alone: COLOR.quiet };
+const VERDICT_COLOR: Record<Verdict, string> = { cheaper: COLOR.good, in_line: COLOR.now, dearer: COLOR.critical, too_early: COLOR.quiet, unclear: COLOR.quiet, alone: COLOR.quiet };
 
 /** At most this many campaigns get their own band or bar; the rest share one. */
 const NAMED = 8;

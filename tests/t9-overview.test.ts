@@ -45,6 +45,9 @@ test('T9: the packaged server draws the example as one offline page, and a campa
     assert.ok(page.includes('Erhvervsrådgivning'), 'Danish campaign names survive the chart syntax');
     assert.equal(all.campaigns.length, 7);
     assert.equal(all.total.cost, 45300, 'The example account spent DKK 45,300');
+    const judged = (name: string) => all.campaigns.filter((c) => c.name.includes(name)).map((c) => [c.verdict, c.expected === null]);
+    assert.deepEqual(judged('Demand Gen'), [['dearer', false]], 'No conversions is dear, whichever other campaign is left out');
+    assert.deepEqual(judged('Bogholderi'), [['unclear', true]], 'It looks cheap only because one other campaign brought nothing');
 
     const one = await overviewOf('one', [SYNTHETIC_CAMPAIGN_SEARCH_ID]);
     assert.equal(one.campaigns.length, 1);

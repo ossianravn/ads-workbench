@@ -124,7 +124,7 @@ From top to bottom, the page shows:
 - what was changed in the account, without naming who did it
 - every campaign in a table
 
-**How a campaign is judged.** Each campaign's conversions are compared with what the same spend brings in the other campaigns of its kind: brand campaigns against brand campaigns, the rest against the rest. It is called cheaper or dearer only when the difference is larger than chance explains. With too little spend to tell, or no other campaign of its kind, the page says so. The comparison always uses the whole account, so a campaign keeps its verdict when the overview is narrowed. Brand campaigns are recognised by "brand" in the name; tell the agent if yours are named differently.
+**How a campaign is judged.** Each campaign's conversions are compared with what the same spend brings in the other campaigns of its kind: brand campaigns against brand campaigns, the rest against the rest. It is called cheaper or dearer only when the difference is larger than chance explains, and only when that still holds with any one of the other campaigns left out. Otherwise one small campaign that converts unusually well could make a large one look dear. When the answer hangs on a single campaign, there is too little spend to tell, or there is no other campaign of its kind, the page says so. The comparison always uses the whole account, so a campaign keeps its verdict when the overview is narrowed. Brand campaigns are recognised by "brand" in the name; tell the agent if yours are named differently.
 
 **What it does not tell.** It shows that a change and a shift fall together, not that one caused the other. Conversions recorded days after the click are still missing from the last days. Google keeps the change history for 30 days.
 

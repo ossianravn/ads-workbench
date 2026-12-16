@@ -24,7 +24,7 @@ One tool, `ads_overview`, computes every figure and draws the page. Your part is
 ## Reading It
 
 - **Lead with the result, then its cause.** "Spend rose 12% and conversions fell 7%; nearly all the extra money went to one campaign" is an overview. A list of every campaign is the table on the page.
-- **Verdicts compare like with like.** `dearer` and `cheaper` mean the campaign brought clearly fewer or more conversions than the same spend brings in the other campaigns of its kind. `too_early` means too little spend to tell, and `alone` that it is the only one of its kind. Neither is bad news.
+- **Verdicts compare like with like.** `dearer` and `cheaper` mean the campaign brought clearly fewer or more conversions than the same spend brings in the other campaigns of its kind. `too_early` means too little spend to tell, `unclear` that the answer changes when a single one of those other campaigns is left out, and `alone` that it is the only one of its kind. None of the three is bad news, and none supports calling the campaign cheap or dear.
 - **Check what counts as a conversion before praising or blaming.** If one action makes up nearly all of them, or valuable actions are measured and not counted, say so.
 - **The last days are not finished.** Some conversions are recorded days after the click, so a drop at the end of the period may be no drop.
 - **A change near a shift is a lead, not a cause.** Say that they coincide, and use `ads-diagnose` to find out.
