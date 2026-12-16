@@ -20,6 +20,27 @@ Your working (which tool answered, what you looked at first, how you made a budg
 
 A figure you could not get is fetched another way. When it does not exist, the page states that as a fact about the world, with what follows: "Google reports fewer than 10 searches a month, so the price per click is known once the keyword has run."
 
+## The Order Of A Recommendation
+
+A recommendation is told in the order the reader weighs it:
+
+1. **Today.** What the account does now for this purpose, with its figures.
+2. **The problem.** What that costs or misses.
+3. **The proposal.** What you would change.
+4. **The gain.** What the change gives compared with today, what it costs and what can go wrong.
+
+The reader holds the proposal against today, so today comes first, and the gain is the reason for the proposal. How it is built (budget, settings, structure) follows, for the reader who has decided to look closer.
+
+The order holds at every size: the opening of a proposal, one suggestion on the weekly page, one answer in the conversation.
+
+## What The Client Is Asked
+
+The proposal is your recommendation, and the client's yes or no to it is their answer. Beyond that yes, the page asks the client for what is theirs alone: a fact only their own records hold, money above what they spend today, a choice between two goals of the business.
+
+- **You settle the rest.** What you can read, you check to the end of the access you have before the page is written, and the page states what you found. What is a matter of craft, you choose, with the reason.
+- **A question is a task the client can do:** which records, from which period, what to look for, and what each answer leads to.
+- **A choice that waits for results is a follow-up:** the date, the condition that decides it, and what you will do then. You keep it and bring it back on the date.
+
 ## The Voice
 
 - **The trade's own words.** Each thing is called what the Google Ads interface calls it in the reader's language, explained in half a sentence the first time. In Danish: *negative søgeord*, which *udelader* or *blokerer* a search; *eksakt match*, *sætningsmatch*, *annoncegruppe*, *budstrategi*. Around those terms, use the everyday words a specialist in that country says to a client.
@@ -29,6 +50,6 @@ A figure you could not get is fetched another way. When it does not exist, the p
 
 ## Done When
 
-A reader who has only the page has read it. Give the page, and nothing else, to a subagent in the role of the client's marketing assistant, and ask it: what is proposed, what does it give compared with today, and what would you ask before saying yes? Where the host has no subagents, read the page from the top in that role yourself.
+A reader who has only the page has read it. Give the page, and nothing else, to a subagent in the role of the client's marketing assistant, and ask it: what does the account do today and what is wrong with that, what is proposed and what does it give compared with today, and what would you ask before saying yes? Where the host has no subagents, read the page from the top in that role yourself.
 
-The page is done when the reader's account of it matches yours, and every question it asks is one only the client can answer.
+The page is done when the reader's account of it matches yours, and every question it asks is one that only the client's own records or priorities can answer.

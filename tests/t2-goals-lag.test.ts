@@ -105,6 +105,37 @@ test('T2: Goal/lag diagnosis separates custom-goal mismatch, conversion lag, tra
     });
     assert.equal(saved.status, 'completed');
 
+    // A choice that waits for results is saved with its date, and comes back in the queue on that date (ads-plan follow-ups)
+    const later = await dispatchTool(h.ctx, 'ads_findings', {
+      workspace_id: h.workspaceId,
+      request_id: 't2_save_follow_up',
+      action: 'save',
+      finding: {
+        expected_revision: 0,
+        scope: DEMO_SCOPE,
+        source_mode: 'synthetic',
+        evidence_refs: [{ snapshot_id: snapshotId }],
+        body: {
+          type: 'follow_up',
+          title: 'Raise the daily budget for the high season',
+          business_goal_id: 'goal_qualified_b2b',
+          observation: 'The budget holds today. The high season starts in February.',
+          rule_results: [],
+          hypotheses: [],
+          recommendation: { action_type: 'observe', summary: 'Raise the budget when it runs out before the day ends and a lead costs less than the target.', mechanism: 'More of the season\'s searches are answered.', prerequisites: [], delivery_path: 'none' },
+          priority: { tier: 'later', business_relevance: 'High season', plausible_effect: 'More leads at the same price', effort: 'low', information_value: 'Shows whether the budget holds the campaign back' },
+          impact: {},
+          confidence_reason: 'Last season\'s price per lead.',
+          status: 'deferred',
+          revisit: { revisit_at: '2027-02-01T00:00:00Z', condition: 'Budget lost impression share above 10% and cost per lead under target' },
+        },
+      },
+    });
+    const laterId = (later.data as { id: string }).id;
+    const queued = async (as_of: string) => ((await dispatchTool(h.ctx, 'ads_next', { workspace_id: h.workspaceId, as_of, limit: 20 })).data as { items: Array<{ source_ref: { id: string }; status: string }> }).items.filter((i) => i.source_ref.id === laterId);
+    assert.equal((await queued('2027-01-15T00:00:00Z')).length, 0, 'A follow-up stays out of the queue before its date');
+    assert.equal((await queued('2027-02-01T08:00:00Z'))[0]?.status, 'deferred_condition_met', 'and comes back on its date');
+
     // Accepted exception on MEAS-01 suppresses repeat failure cleanly (OUT-11)
     const profRes = await dispatchTool(h.ctx, 'ads_profile', { action: 'get', workspace_id: h.workspaceId, profile_id: h.profileId });
     const profBody = (profRes.data as { profile: { body: AccountProfileBody; revision: number } }).profile;

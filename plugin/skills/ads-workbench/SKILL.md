@@ -34,7 +34,7 @@ Connect Google Ads account evidence and business context to decisions, campaign 
 
 - **One evidence owner per run:** Reuse one `snapshot_id` across reasoning steps; fetch additional recipes only when a decision depends on them.
 - **Code computes, host interprets:** Rely on `ads_query`, `ads_analyze`, `ads_campaign(validate)`, and `ads_evaluate(compute)` for all totals, ratios, residuals, character counts, and deltas. Cite returned `calculation_id` and `evidence_refs`.
-- **Decision brief first:** Lead with objective, strongest evidence, recommended action (or retain/observe), plausible effect, and concrete next step. Label historical exposure separately from scenario benefits.
+- **Decision brief first:** Lead with what the account does today, what is wrong with that, the recommended action (or retain/observe), what it gives compared with today, and the concrete next step. Label historical exposure separately from scenario benefits.
 - **Preserve source mode:** Explicitly state `live`, `imported`, or `synthetic` mode and observation dates in every summary.
 - **Match user language:** Support English and Danish prose, currency formatting, and copy rules while keeping stored canonical units and identifiers unchanged.
 - **Ask only decision-relevant questions:** Infer routine defaults from saved context, mark assumptions, and ask only when an answer changes scope, recommendation, or execution.
