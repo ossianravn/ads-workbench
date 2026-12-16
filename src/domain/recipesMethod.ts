@@ -7,9 +7,9 @@ const METRICS = [
   { name: 'metrics.cost_micros', unit: 'micros' },
   { name: 'metrics.conversions', unit: 'count' },
 ];
-const METRIC_FIELDS = METRICS.map((m) => m.name).join(', ');
+export const METRIC_FIELDS = METRICS.map((m) => m.name).join(', ');
 
-function methodRecipe(recipe_id: string, fields: Pick<RecipeDefinition, 'resource' | 'dimensions' | 'grain_keys' | 'compileQuery'> & Partial<RecipeDefinition>): RecipeDefinition {
+export function methodRecipe(recipe_id: string, fields: Pick<RecipeDefinition, 'resource' | 'dimensions' | 'grain_keys' | 'compileQuery'> & Partial<RecipeDefinition>): RecipeDefinition {
   return {
     recipe_id,
     version: RECIPE_VERSIONS[recipe_id]!,
@@ -28,25 +28,34 @@ const ACCOUNT_KEYWORDS = "SELECT campaign.id, campaign.name, ad_group.id, ad_gro
 const TEXT_FILTER = 'ad_group_criterion.keyword.text REGEXP_MATCH';
 const TEXTS_PER_QUERY = 60;
 
+/**
+ * A question about the account's keywords: the keyword that is exactly this text, anywhere in the account, or every
+ * keyword with these words in it in the campaigns named. Local campaigns can hold the same words hundreds of times.
+ */
+export type KeywordQuestion = string | { words: string; campaign_ids: string[] };
+
 /** A keyword as a search pattern: anything but letters, digits, spaces and hyphens matches any one character, so nothing needs escaping. */
 const asPattern = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('da-DK').replace(/[^\p{L}\p{N} -]/gu, '.');
+const patternOf = (q: KeywordQuestion): string => (typeof q === 'string' ? asPattern(q) : `.*${asPattern(q.words)}.*`);
+const campaignsIn = (q: KeywordQuestion): string => (typeof q === 'string' ? '' : campaignFilter([...q.campaign_ids].sort()));
 
 /** Looks up only these keywords. Google's IN tells capitals apart, and a keyword can be saved with them, so this uses a pattern that does not. */
-export function compactAccountKeywordQueries(texts: string[]): string[] {
-  const patterns = [...new Set(texts.map(asPattern))];
-  const queries: string[] = [];
-  for (let i = 0; i < patterns.length; i += TEXTS_PER_QUERY) {
-    queries.push(`${ACCOUNT_KEYWORDS} AND ${TEXT_FILTER} '(?i)(${patterns.slice(i, i + TEXTS_PER_QUERY).join('|')})'`);
-  }
-  return queries;
+export function compactAccountKeywordQueries(questions: KeywordQuestion[]): string[] {
+  return [...Map.groupBy(questions, campaignsIn)].flatMap(([campaigns, group]) => {
+    const patterns = [...new Set(group.map(patternOf))];
+    const queries: string[] = [];
+    for (let i = 0; i < patterns.length; i += TEXTS_PER_QUERY) {
+      queries.push(`${ACCOUNT_KEYWORDS}${campaigns} AND ${TEXT_FILTER} '(?i)(${patterns.slice(i, i + TEXTS_PER_QUERY).join('|')})'`);
+    }
+    return queries;
+  });
 }
 
-/** Whether the answer to an account_keywords query would show this keyword if the account had it. */
-export function asksFor(query: string): (text: string) => boolean {
-  if (!query.includes('FROM ad_group_criterion')) return () => false;
-  if (!query.includes(TEXT_FILTER)) return () => true;
+/** Whether the answer to an account_keywords query settles a question. */
+export function asksFor(query: string): (question: KeywordQuestion) => boolean {
+  if (!query.startsWith(ACCOUNT_KEYWORDS)) return () => false;
   const asked = new Set((/REGEXP_MATCH '\(\?i\)\((.*?)\)'/.exec(query)?.[1] ?? '').split('|'));
-  return (text) => asked.has(asPattern(text));
+  return (q) => (query.includes(TEXT_FILTER) ? query.startsWith(`${ACCOUNT_KEYWORDS}${campaignsIn(q)} AND ${TEXT_FILTER}`) && asked.has(patternOf(q)) : query === ACCOUNT_KEYWORDS);
 }
 
 /**

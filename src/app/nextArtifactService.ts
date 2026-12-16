@@ -129,7 +129,7 @@ export async function handleArtifact(ctx: AppContext, input: AdsArtifactInput): 
   const cached = ws.jobs.checkIdempotency<ResultEnvelope<unknown>>('ads_artifact.render', input.request_id, reqDigest);
   if (cached) return cached;
 
-  const kinds: RecordKind[] = ['finding', 'opportunity', 'campaign', 'change_set', 'execution', 'outcome', 'site_brief', 'snapshot', 'profile', 'delivery', 'calculation', 'journal', 'experiment', 'capability'];
+  const kinds: RecordKind[] = ['finding', 'opportunity', 'campaign', 'change_set', 'execution', 'outcome', 'site_brief', 'snapshot', 'profile', 'delivery', 'calculation', 'journal', 'experiment', 'capability', 'round'];
   const loaded: Array<RecordEnvelope<unknown>> = [];
   for (const ref of input.record_refs) {
     let found: RecordEnvelope<unknown> | null = null;

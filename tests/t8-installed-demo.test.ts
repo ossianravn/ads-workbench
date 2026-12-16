@@ -67,7 +67,7 @@ test('T8 + PKG-025 + MCP-03: Packaged stdio MCP launches from path with spaces, 
     let savedExecId = '';
     try {
       const listed = await client1.listTools();
-      assert.equal(listed.tools.length, 21, 'Must expose exactly 21 core MCP tools');
+      assert.equal(listed.tools.length, 22, 'Must expose exactly 22 core MCP tools');
       for (const tool of listed.tools) {
         assert.equal(tool.inputSchema.type, 'object', `Tool ${tool.name} inputSchema must be top-level object`);
         assert.ok(tool.outputSchema, `Tool ${tool.name} must publish outputSchema`);
@@ -268,7 +268,7 @@ test('T8 + PKG-025 + MCP-03: Packaged stdio MCP launches from path with spaces, 
       await client1.close();
     }
 
-    // 3. Simulate package update to v2 + test Claude native runtime discovers identical 21 tools & recovers saved workspace records (PKG-025 steps 3-4)
+    // 3. Simulate package update to v2 + test Claude native runtime discovers identical 22 tools & recovers saved workspace records (PKG-025 steps 3-4)
     const transport2 = new StdioClientTransport({
       command: process.execPath,
       args: [join(CLAUDE_PKG, 'runtime', 'server.mjs'), '--data-dir', dataDir],
@@ -278,7 +278,7 @@ test('T8 + PKG-025 + MCP-03: Packaged stdio MCP launches from path with spaces, 
     await client2.connect(transport2);
     try {
       const listed2 = await client2.listTools();
-      assert.equal(listed2.tools.length, 21);
+      assert.equal(listed2.tools.length, 22);
       await callMcpTool(client2, 'ads_workspace', { action: 'open', path: workspaceDir });
       const reopened = await callMcpTool(client2, 'ads_record', { action: 'get', workspace_id: wsId, kind: 'finding', id: savedFindingId });
       assert.equal(reopened.env.status, 'completed');

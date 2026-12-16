@@ -69,7 +69,7 @@ test('T13: a draft that breaks the Search method hears about each rule, one that
     const { query, import: args } = before.account_check!.queries[0]!;
     assert.match(query, /REGEXP_MATCH '\(\?i\)\(årsregnskab pris\|hjælp til regnskab\)'/);
     const source_path = join(h.rootDir, 'account-keywords.json');
-    writeFileSync(source_path, JSON.stringify([{ 'campaign.name': 'Gammel', 'adGroup.name': 'Priser', 'adGroupCriterion.keyword.text': 'Årsregnskab Pris', 'adGroupCriterion.keyword.matchType': 'EXACT' }]));
+    writeFileSync(source_path, JSON.stringify([{ 'campaign.id': '71', 'campaign.name': 'Gammel', 'adGroup.id': '72', 'adGroup.name': 'Priser', 'adGroupCriterion.keyword.text': 'Årsregnskab Pris', 'adGroupCriterion.keyword.matchType': 'EXACT' }]));
     const imported = await call('ads_import', { ...args, source_path });
     assert.equal(imported.status, 'completed', imported.summary);
     const after = await check(good);

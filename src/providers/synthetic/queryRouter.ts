@@ -2,6 +2,7 @@ import type { NegativeCriterionState } from '../types.ts';
 import { methodRows } from './methodFixtures.ts';
 import type { SyntheticDatasetSet } from './metricFixtures.ts';
 import { isOverviewQuery, overviewRows } from './overviewFixtures.ts';
+import { roundRows } from './roundFixtures.ts';
 
 export function routeSyntheticQuery(
   query: string,
@@ -9,7 +10,7 @@ export function routeSyntheticQuery(
   negatives: Map<string, NegativeCriterionState>
 ): Record<string, unknown>[] {
   if (isOverviewQuery(query)) return overviewRows(query);
-  const method = methodRows(query);
+  const method = methodRows(query) ?? roundRows(query, datasets);
   if (method) return method;
   if (query.includes('FROM search_term_view')) return datasets.searchTerms;
   if (query.includes('FROM ai_max_search_term_ad_combination_view')) return datasets.aiMaxCombinations;

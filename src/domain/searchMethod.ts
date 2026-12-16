@@ -18,7 +18,9 @@ export const wordCount = (text: string): number => keywordKey(text).split(' ').f
 export interface AccountKeyword {
   text: string;
   match_type: string;
+  campaign_id: string;
   campaign: string;
+  ad_group_id: string;
   ad_group: string;
 }
 

@@ -3,6 +3,7 @@ import { GOOGLE_ADS_API_VERSION, RECIPE_VERSIONS } from '../version.ts';
 import { CHANGE_LIMIT, CONFIG_RECIPES, campaignFilter, dateBetween, singleCampaignFilter, type RecipeDefinition } from './recipesConfig.ts';
 import { METHOD_RECIPES } from './recipesMethod.ts';
 import { OVERVIEW_RECIPES } from './recipesOverview.ts';
+import { ROUND_RECIPES } from './recipesRound.ts';
 
 export type { RecipeDefinition } from './recipesConfig.ts';
 
@@ -269,6 +270,7 @@ export const RECIPES: Record<string, RecipeDefinition> = {
   ...METRIC_AND_AIMAX_RECIPES,
   ...OVERVIEW_RECIPES,
   ...METHOD_RECIPES,
+  ...ROUND_RECIPES,
 };
 
 export function getRecipe(recipeId: string): RecipeDefinition {

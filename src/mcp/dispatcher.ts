@@ -12,6 +12,7 @@ import {
   AdsWorkspaceInputSchema,
 } from '../contracts/mcpCore.ts';
 import { AdsOverviewInputSchema } from '../contracts/mcpOverview.ts';
+import { AdsRoundInputSchema } from '../contracts/round.ts';
 import {
   AdsAnalyzeInputSchema,
   AdsArtifactInputSchema,
@@ -38,6 +39,7 @@ import { handleJournal } from '../app/journalService.ts';
 import { handleArtifact, handleEvaluate, handleNext } from '../app/outcomeService.ts';
 import { handleOverview } from '../app/overviewService.ts';
 import { handleResearch, runResearchJob } from '../app/researchService.ts';
+import { handleRound } from '../app/roundService.ts';
 import { handleAccounts, handleProfile, handleRecord, handleWorkspace } from '../app/workspaceService.ts';
 
 type ToolHandler = (ctx: AppContext, rawArgs: unknown) => Promise<ResultEnvelope<unknown>>;
@@ -110,6 +112,7 @@ export const TOOL_DISPATCHERS: Record<string, ToolHandler> = {
   ads_record: wrap('ads_record', AdsRecordInputSchema, handleRecord),
   ads_analyze: wrap('ads_analyze', AdsAnalyzeInputSchema, handleAnalyze),
   ads_overview: wrap('ads_overview', AdsOverviewInputSchema, handleOverview),
+  ads_round: wrap('ads_round', AdsRoundInputSchema, handleRound),
   ads_findings: wrap('ads_findings', AdsFindingsInputSchema, handleFindings),
   ads_research: wrap('ads_research', AdsResearchInputSchema, handleResearch),
   ads_campaign: wrap('ads_campaign', AdsCampaignInputSchema, handleCampaign),

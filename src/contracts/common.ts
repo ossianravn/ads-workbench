@@ -98,6 +98,7 @@ export const RecordKindSchema = z.enum([
   'calculation',
   'artifact',
   'delivery',
+  'round',
 ]);
 
 export const RecordOriginSchema = z.object({

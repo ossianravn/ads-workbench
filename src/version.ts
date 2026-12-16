@@ -44,6 +44,9 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   overview_conversions: '1.0.0',
   ad_text_performance: '1.0.0',
   account_keywords: '1.0.0',
+  searches_by_cost: '1.0.0',
+  searches_by_conversions: '1.0.0',
+  wide_keywords: '1.0.0',
 };
 
 export const RULE_VERSIONS: Record<string, string> = {

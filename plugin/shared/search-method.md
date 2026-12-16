@@ -27,7 +27,7 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 - Some languages write a whole service as one word (Danish `tandlæge`, German `Steuerberater`). If the word by itself says what the customer wants to buy, it can be a phrase keyword: save that as the reason.
 - Judge the fit before the figures. A search that brought a conversion but asks for something the client does not sell is not a keyword.
 - Leave out keywords the account already has. Reuse an ad group that already covers the same intention instead of adding one next to it.
-- Block from day one: the profile's unwanted searches, and what keyword research filtered out (competitors' names, wrong places, jobs, free). Use the whole search as people type it, since blocks are exact.
+- Block from day one: the profile's unwanted searches, and what keyword research filtered out (competitors' names, wrong places, jobs, free). Use the whole search as people type it, since blocks in a draft are exact.
 - Say openly that Google recommends broad match with automatic bidding, and that this method goes the other way on purpose: every new search is looked at before money is put behind it.
 
 ## Ad groups and ads
@@ -41,6 +41,20 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 ## AI Max
 
 Off. It lets Google show ads on searches the keywords do not cover, and Google turns it on by default in new Search campaigns. The exported files turn it off.
+
+## The weekly round
+
+Every week `ads_round` reads the last 28 days and sorts what people searched for. You judge whether a search fits what the client sells; the tool counts.
+
+| Suggestion | When |
+| --- | --- |
+| Add as exact | It fits, and has 10 clicks, or a conversion that came through a broad or one-word keyword. One that a precise keyword already catches waits for 10 clicks |
+| Add as phrase | Three or more fitting searches share the same two to four words, and few searches that do not fit contain them |
+| Block | It does not fit. Words that settle three or more searches become one phrase block, unless a search that fits or one of the client's own keywords contains them |
+| Narrow or pause a keyword | It is broad, or one general word as phrase. This is where most wasted money comes from: pausing one such keyword does more than blocking its searches one by one |
+| Watch | It fits, but has too few clicks to act on |
+
+Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision.
 
 ## Rules the draft check looks for
 

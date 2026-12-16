@@ -21,7 +21,7 @@ This page is for the person who installs Ads Workbench, connects it to an accoun
   <img src="../assets/architecture-split.svg" alt="Architecture diagram. On the left a local TypeScript MCP engine that pages through data, does the money and conversion-lag arithmetic, runs the checks, validates ads and guards writes. In the centre a SQLite file holding six kinds of record: profile, capability, snapshot, finding, change set and outcome. On the right the AI agent with eight Google Ads skills, which judges business fit, diagnoses causes and explains trade-offs." width="100%">
 </p>
 
-Ads Workbench is an agent plugin: a local MCP server (TypeScript, stdio, 21 tools) plus 9 Agent Skills. It runs inside Claude Code, Codex or Antigravity, needs no AI API key of its own and has no hosted backend.
+Ads Workbench is an agent plugin: a local MCP server (TypeScript, stdio, 22 tools) plus 9 Agent Skills. It runs inside Claude Code, Codex or Antigravity, needs no AI API key of its own and has no hosted backend.
 
 The work is split in two. Code does what must be exact: paging through every row of a report, adding up money, checking ad lengths, and guarding every write. The agent does what needs judgment: whether a search fits the business, which explanation is most likely, what to do first.
 

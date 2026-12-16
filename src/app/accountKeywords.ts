@@ -1,8 +1,8 @@
 import type { Scope } from '../contracts/common.ts';
 import type { SnapshotBody } from '../contracts/evidence.ts';
 import type { KeywordEvidence } from '../contracts/planning.ts';
-import { str, type Row } from '../domain/controlMath.ts';
-import { asksFor, compactAccountKeywordQueries } from '../domain/recipesMethod.ts';
+import { containsPhrase, str, type Row } from '../domain/controlMath.ts';
+import { asksFor, compactAccountKeywordQueries, type KeywordQuestion } from '../domain/recipesMethod.ts';
 import { keywordKey, type AccountKeyword, type KeywordFact } from '../domain/searchMethod.ts';
 import type { StoredDatasetRow, WorkspaceDb } from '../store/workspaceDb.ts';
 import type { AppContext } from './context.ts';
@@ -30,44 +30,46 @@ export function keywordFacts(ws: WorkspaceDb, texts: string[]): Map<string, Keyw
   return facts;
 }
 
-export interface AccountKeywordLookup {
+export interface AccountKeywordLookup<Q extends KeywordQuestion> {
   found: AccountKeyword[];
-  /** Keywords no saved answer says anything about. */
-  unchecked: string[];
+  /** Questions no saved answer says anything about. */
+  unchecked: Q[];
 }
 
+const answers = (k: AccountKeyword, q: KeywordQuestion): boolean => (typeof q === 'string' ? keywordKey(k.text) === keywordKey(q) : q.campaign_ids.includes(k.campaign_id) && containsPhrase(k.text, q.words));
+
 /** Which of these keywords the account already has, from the answers to account_keywords saved in the workspace. */
-export function lookUpAccountKeywords(ws: WorkspaceDb, customerId: string, texts: string[]): AccountKeywordLookup {
-  const open = new Set(texts.map(keywordKey));
-  const found: AccountKeyword[] = [];
+export function lookUpAccountKeywords<Q extends KeywordQuestion>(ws: WorkspaceDb, customerId: string, questions: Q[]): AccountKeywordLookup<Q> {
+  let open = [...new Map(questions.map((q) => [typeof q === 'string' ? keywordKey(q) : JSON.stringify(q), q])).values()];
+  const found = new Set<AccountKeyword>();
   const since = new Date(Date.now() - USABLE_DAYS * 86_400_000).toISOString();
   for (const ds of newestFirst(ws, 'account_keywords')) {
-    if (open.size === 0) break;
+    if (open.length === 0) break;
     const scope = ws.records.getRevision<SnapshotBody>('snapshot', ds.snapshot_id)?.body.scope;
     if (ds.created_at < since || ds.manifest.collector_status !== 'complete' || (scope && scope.customer_id !== customerId) || scope?.campaign_ids?.length) continue;
-    const now = new Set([...open].filter(asksFor(ds.manifest.query)));
+    const settles = asksFor(ds.manifest.query);
+    const now = open.filter(settles);
+    if (now.length === 0) continue;
     for (const row of rowsOf(ws, ds)) {
-      const text = str(row['ad_group_criterion.keyword.text']);
-      if (now.has(keywordKey(text))) {
-        found.push({ text, match_type: str(row['ad_group_criterion.keyword.match_type']), campaign: str(row['campaign.name']), ad_group: str(row['ad_group.name']) });
-      }
+      const keyword: AccountKeyword = { text: str(row['ad_group_criterion.keyword.text']), match_type: str(row['ad_group_criterion.keyword.match_type']), campaign_id: str(row['campaign.id']), campaign: str(row['campaign.name']), ad_group_id: str(row['ad_group.id']), ad_group: str(row['ad_group.name']) };
+      if (now.some((q) => answers(keyword, q))) found.add(keyword);
     }
-    for (const key of now) open.delete(key);
+    open = open.filter((q) => !settles(q));
   }
-  return { found, unchecked: texts.filter((t, i) => open.has(keywordKey(t)) && texts.findIndex((o) => keywordKey(o) === keywordKey(t)) === i) };
+  return { found: [...found], unchecked: open };
 }
 
 /**
  * How to find out which keywords the account has. The plugin's own connection collects them all; another tool
  * gets a small query with only the keywords in question, because its answer passes through the conversation.
  */
-export function askForAccountKeywords(ctx: AppContext, scope: Scope, texts: string[]) {
+export function askForAccountKeywords(ctx: AppContext, scope: Scope, questions: KeywordQuestion[]) {
   const own = ctx.dataStore.getConnection(scope.connection_id);
   if (own && (own.provider === 'google_ads' || own.provider === 'synthetic')) {
-    return { collect: "ads_collect with recipe_ids ['account_keywords'], then validate again." };
+    return { collect: "ads_collect with recipe_ids ['account_keywords'], then make this call again." };
   }
   return {
-    queries: compactAccountKeywordQueries(texts).map((query) => ({ query, import: { kind: 'ads_export', scope, mapping: { recipe_id: 'account_keywords' }, manifest: { query } } })),
-    steps: "Run each query with the tool that reads this account, at the highest row limit it allows. An answer with exactly that many rows is cut: split the query's keywords over two. Save the rows as a JSON file ([] when there are none) and import it with ads_import and the arguments in import. Then validate again.",
+    queries: compactAccountKeywordQueries(questions).map((query) => ({ query, import: { kind: 'ads_export', scope, mapping: { recipe_id: 'account_keywords' }, manifest: { query } } })),
+    steps: "Run each query with the tool that reads this account, at the highest row limit it allows. An answer with exactly that many rows is cut: split the query's keywords over two. Save the rows as a JSON file ([] when there are none) and import it with ads_import and the arguments in import. Then make this call again.",
   };
 }

@@ -118,7 +118,10 @@ export async function handleImport(ctx: AppContext, input: AdsImportInput): Prom
   const now = new Date().toISOString();
   // The caller knows whether the tool that produced the file cut the answer short; the file cannot show it.
   const partial = parsed.partial_coverage || mapping.truncated === true;
-  const roundCount = jsonAnswer && mapping.truncated !== true && ROW_CAPS.has(parsed.normalized_rows.length);
+  const rowCount = parsed.normalized_rows.length;
+  const asked = /\bLIMIT (\d+)\s*$/i.exec(typeof given.query === 'string' ? given.query : '')?.[1];
+  // A query that asks for that many rows itself got what it asked for.
+  const roundCount = jsonAnswer && mapping.truncated !== true && ROW_CAPS.has(rowCount) && Number(asked) !== rowCount;
   const partialReasons = [...parsed.partial_reasons, ...(mapping.truncated === true ? ['collector_limit'] : [])];
 
   const manifest: DatasetManifest = {

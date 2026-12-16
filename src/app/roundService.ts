@@ -1,0 +1,119 @@
+import { randomUUID } from 'node:crypto';
+import type { RecordEnvelope } from '../contracts/common.ts';
+import type { SnapshotBody } from '../contracts/evidence.ts';
+import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
+import type { AccountProfileBody } from '../contracts/profile.ts';
+import type { AdsRoundInput, Figures, RoundBody } from '../contracts/round.ts';
+import { canonicalDigest } from '../domain/canonical.ts';
+import { enoughToActOn, mergeJudgments } from '../domain/roundSearches.ts';
+import type { WorkspaceDb } from '../store/workspaceDb.ts';
+import type { AppContext } from './context.ts';
+import { MOST_WIDE, viewRound, type RoundView } from './roundFacts.ts';
+
+/** More in one answer only fills the conversation; the rest comes with the next call. */
+const MOST_TO_JUDGE = 150;
+
+const cents = (n: number): number => Math.round(n * 100) / 100;
+const figures = (f: Figures): Figures => ({ clicks: f.clicks, cost: cents(f.cost), conversions: cents(f.conversions) });
+
+function notFound(message: string): AppError {
+  return new AppError({ code: 'NOT_FOUND', message, retryable: false, operation: 'ads_round' });
+}
+
+/** What the host needs for the next step: what is left to judge, and what the judgments so far lead to. */
+function dataOf(round: RecordEnvelope<RoundBody>, view: RoundView): Record<string, unknown> {
+  const { facts } = view;
+  const shareOf = (cost: number): number | null => (facts.coverage.spent > 0 ? cents(cost / facts.coverage.spent) : null);
+  return {
+    round_ref: { id: round.id, revision: round.revision },
+    window: facts.window,
+    currency: facts.currency,
+    coverage: { search_spend: cents(facts.coverage.spent), on_these_searches: cents(facts.coverage.seen), share: shareOf(facts.coverage.seen) },
+    to_judge: {
+      columns: ['search', 'clicks', 'cost', 'conversions', 'ad_group'],
+      rows: view.to_judge.slice(0, MOST_TO_JUDGE).map((s) => [s.search, s.clicks, cents(s.cost), cents(s.conversions), s.places[0]!.ad_group]),
+      total: view.to_judge.length,
+      first: view.to_judge.filter(enoughToActOn).length,
+    },
+    keywords_to_judge: view.keywords_to_judge,
+    shared_words: view.shared_words.slice(0, 30).map((g) => ({ words: g.words, searches: g.searches.length, ...figures(g), examples: g.searches.slice(0, 4).map((s) => s.search) })),
+    changes: view.changes.map((c) => ({ ...c, figures: figures(c.figures) })),
+    held_back: view.held_back,
+    wide_keywords: view.wide.slice(0, MOST_WIDE).map((k) => ({ id: k.id, keyword: k.text, match_type: k.match_type, campaign: k.campaign, ad_group: k.ad_group, ...figures(k), share_of_search_spend: shareOf(k.cost), spend_on: { fits: cents(k.spend_on.fits), does_not_fit: cents(k.spend_on.does_not_fit), not_judged: cents(k.spend_on.not_judged), not_seen: cents(k.spend_on.not_seen) }, advice: k.advice, worst_searches: k.worst_searches })),
+    opportunities: view.homeless.slice(0, 20),
+    keyword_research: view.researches,
+    watching: view.watch.length,
+    ad_groups: [...facts.adGroups.values()].slice(0, 60),
+    not_checked: view.not_checked,
+    ...(view.account_check ? { account_check: view.account_check } : {}),
+  };
+}
+
+function load(ws: WorkspaceDb, round: { snapshot_id: string; profile_ref: { id: string; revision: number } }) {
+  const snap = ws.records.getRevision<SnapshotBody>('snapshot', round.snapshot_id);
+  if (!snap) throw notFound(`Snapshot not found: ${round.snapshot_id}`);
+  const profile = ws.records.getRevision<AccountProfileBody>('profile', round.profile_ref.id, round.profile_ref.revision);
+  if (!profile) throw notFound(`Profile not found: ${round.profile_ref.id}`);
+  return { snap, profile };
+}
+
+/** The weekly round: code counts and sorts the searches, the host judges whether they fit what the client sells. */
+export async function handleRound(ctx: AppContext, input: AdsRoundInput): Promise<ResultEnvelope<unknown>> {
+  const ws = ctx.requireWorkspace(input.workspace_id);
+  const operation = `ads_round.${input.action}`;
+  const digest = canonicalDigest(input);
+  const cached = ws.jobs.checkIdempotency<ResultEnvelope<unknown>>(operation, input.request_id, digest);
+  if (cached) return cached;
+
+  let id: string;
+  let expected = 0;
+  let body: RoundBody;
+  if (input.action === 'start') {
+    const profileRevision = input.profile_ref.revision ?? ws.records.getRevision('profile', input.profile_ref.id)?.revision ?? 0;
+    const { snap, profile } = load(ws, { snapshot_id: input.snapshot_id, profile_ref: { id: input.profile_ref.id, revision: profileRevision } });
+    if (profile.scope) ctx.assertScopeMatchesWorkspace(snap.body.scope, profile.scope);
+    const previous = ws.records.listHeads<RoundBody>({ kind: 'round', scope: { connection_id: snap.body.scope.connection_id, customer_id: snap.body.scope.customer_id }, limit: 1 }).items[0] ?? null;
+    id = `round_${snap.body.windows[0]?.end ?? 'open'}_${randomUUID().slice(0, 6)}`;
+    body = {
+      snapshot_id: snap.id,
+      profile_ref: { id: profile.id, revision: profile.revision },
+      previous_round_id: previous?.id ?? null,
+      judgments: previous?.body.judgments ?? [],
+      left_out: previous?.body.left_out ?? [],
+      keyword_datasets: input.keyword_datasets ?? previous?.body.keyword_datasets ?? [],
+      changes: [],
+    };
+  } else {
+    const round = ws.records.getRevision<RoundBody>('round', input.round_ref.id);
+    if (!round) throw notFound(`Round not found: ${input.round_ref.id}`);
+    id = round.id;
+    expected = input.round_ref.revision;
+    body = { ...round.body, judgments: mergeJudgments(round.body.judgments, input.judgments), left_out: [...new Set([...round.body.left_out, ...input.leave_out])], keyword_datasets: input.keyword_datasets ?? round.body.keyword_datasets };
+  }
+
+  const { snap, profile } = load(ws, body);
+  const view = viewRound(ctx, ws, snap, profile.body, body);
+  const saved = ws.records.saveRevision<RoundBody>({
+    kind: 'round', id, expected_revision: expected, created_by: 'service',
+    scope: { connection_id: snap.body.scope.connection_id, customer_id: snap.body.scope.customer_id },
+    source_mode: snap.source_mode, evidence_refs: [{ snapshot_id: snap.id }],
+    body: { ...body, changes: view.changes },
+  }).envelope;
+
+  const count = (start: string) => view.changes.filter((c) => c.kind.startsWith(start) && !c.only_if_kept).length;
+  const must = view.to_judge.filter(enoughToActOn).length;
+  const left = must + view.keywords_to_judge.length;
+  const response = okEnvelope({
+    workspace_id: ws.workspaceId,
+    request_id: input.request_id,
+    status: left > 0 ? 'needs_input' : 'completed',
+    summary: `Round ${saved.id}, ${view.facts.window.start} to ${view.facts.window.end}: ${must} search(es) that must be judged and ${view.to_judge.length - must} smaller ones, ${view.keywords_to_judge.length} wide keyword(s) to judge, ${count('add')} keyword(s) to add, ${count('block')} block(s) and ${count('pause')} keyword(s) to pause or narrow.`,
+    source_modes: [snap.source_mode],
+    data: dataOf(saved, view),
+    refs: [{ record_id: saved.id, revision: saved.revision }, { snapshot_id: snap.id }],
+    limitations: view.facts.limitations,
+    next_actions: left > 0 ? [{ action: 'ads_round(judge, judgments)', reason: 'Say which searches fit what the client sells. The first rows have a conversion or 10 clicks and need an answer each. Below them, use words for what many searches share and skip single cheap ones. Judge keywords_to_judge the same way, as if a customer had typed the keyword itself.' }] : [],
+  });
+  ws.jobs.saveIdempotency(operation, input.request_id, digest, response);
+  return response;
+}

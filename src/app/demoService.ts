@@ -12,6 +12,7 @@ import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.t
 import { canonicalDigest } from '../domain/canonical.ts';
 import { METHOD_RECIPES } from '../domain/recipesMethod.ts';
 import { OVERVIEW_RECIPES } from '../domain/recipesOverview.ts';
+import { ROUND_RECIPES } from '../domain/recipesRound.ts';
 import type { AppContext } from './context.ts';
 import { handleAccounts, handleProfile, handleWorkspace } from './workspaceService.ts';
 
@@ -40,6 +41,7 @@ export const DEMO_RECIPE_IDS = [
   'ai_max_expanded_urls',
   ...Object.keys(OVERVIEW_RECIPES),
   ...Object.keys(METHOD_RECIPES),
+  ...Object.keys(ROUND_RECIPES),
 ];
 
 export const DEMO_SCOPE: Scope = {
