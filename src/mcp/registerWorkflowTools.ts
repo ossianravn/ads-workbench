@@ -214,7 +214,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_round',
     title: 'Weekly round of the Search campaigns',
-    description: 'Sort what people searched for into searches to add as keywords, searches to block and searches to watch, and list good keywords the account does not have. Needs a snapshot of searches_by_cost, searches_by_conversions, wide_keywords and overview_campaigns. You say which searches fit what the client sells; the tool does the counting.',
+    description: 'Sort what people searched for into searches to add as keywords, searches to block and searches to watch, list good keywords the account does not have, and compare the ads in each ad group to say which one to swap. Needs a snapshot of overview_campaigns, searches_by_cost, searches_by_conversions, wide_keywords, round_ads and new_ads. You say which searches fit what the client sells and write the new ads; the tool does the counting.',
     inputSchema: AdsRoundWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   });

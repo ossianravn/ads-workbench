@@ -83,4 +83,16 @@ export const METHOD_RECIPES: Record<string, RecipeDefinition> = {
     compileQuery: ({ window, campaignIds }) =>
       `SELECT campaign.id, ad_group.id, ad_group_ad.ad.id, ad_group_ad_asset_view.field_type, ad_group_ad_asset_view.pinned_field, asset.text_asset.text, ${METRIC_FIELDS} FROM ad_group_ad_asset_view WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND ad_group_ad.status = 'ENABLED' AND ad_group_ad_asset_view.enabled = TRUE AND ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION') AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC`,
   }),
+  // The page an ad group's ads lead to. The ads themselves hold it in a list, which many tools leave out.
+  ad_pages: methodRecipe('ad_pages', {
+    resource: 'landing_page_view',
+    dimensions: ['campaign.id', 'ad_group.id', 'landing_page_view.unexpanded_final_url'],
+    metrics: [{ name: 'metrics.clicks', unit: 'count' }],
+    grain_keys: ['ad_group.id', 'landing_page_view.unexpanded_final_url'],
+    compileQuery: ({ window, campaignIds }) =>
+      `SELECT campaign.id, ad_group.id, landing_page_view.unexpanded_final_url, metrics.clicks FROM landing_page_view WHERE campaign.advertising_channel_type = 'SEARCH' AND metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.clicks DESC`,
+  }),
 };
+
+/** The same query for a few ad groups only: each row can pass through a conversation. */
+export const forAdGroups = (query: string, adGroupIds: string[]): string => query.replace(' ORDER BY ', ` AND ad_group.id IN (${adGroupIds.join(', ')}) ORDER BY `);

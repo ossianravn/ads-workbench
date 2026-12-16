@@ -97,6 +97,7 @@ export const AdsImportInputSchema = z.object({
   request_id: IdSchema,
   kind: z.enum(['ads_export', 'research', 'business_document', 'site_observation']),
   source_path: z.string().min(1),
+  more_source_paths: z.array(z.string().min(1)).optional().describe('The next pages of the same answer, one file each, when the tool gives a page at a time.'),
   scope: ScopeSchema.optional(),
   snapshot_id: IdSchema.optional(),
   manifest: z.record(z.string(), z.unknown()).optional(),

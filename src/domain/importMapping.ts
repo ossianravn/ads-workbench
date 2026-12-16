@@ -38,6 +38,9 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   searches_by_cost: ['campaign.id', 'ad_group.id', 'search_term_view.search_term', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   searches_by_conversions: ['campaign.id', 'ad_group.id', 'search_term_view.search_term', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   wide_keywords: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  round_ads: ['campaign.id', 'ad_group.id', 'ad_group_ad.ad.id', 'metrics.impressions', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  new_ads: ['change_event.change_resource_name'],
+  ad_pages: ['ad_group.id', 'landing_page_view.unexpanded_final_url', 'metrics.clicks'],
   account_keywords: ['campaign.id', 'campaign.name', 'ad_group.id', 'ad_group.name', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
   // pinned_field is empty for a text that is not pinned, and an answer without any pinned text leaves it out.
   ad_text_performance: ['ad_group_ad.ad.id', 'ad_group_ad_asset_view.field_type', 'asset.text_asset.text', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],

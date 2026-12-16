@@ -44,7 +44,9 @@ Off. It lets Google show ads on searches the keywords do not cover, and Google t
 
 ## The weekly round
 
-Every week `ads_round` reads the last 28 days and sorts what people searched for. You judge whether a search fits what the client sells; the tool counts.
+Every week `ads_round` reads the last 28 days. It sorts what people searched for and compares the ads. You judge whether a search fits what the client sells, and you write the new ads; the tool counts.
+
+### Searches
 
 | Suggestion | When |
 | --- | --- |
@@ -55,6 +57,23 @@ Every week `ads_round` reads the last 28 days and sorts what people searched for
 | Watch | It fits, but has too few clicks to act on |
 
 Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision.
+
+### Ads
+
+Only ad groups with enough traffic are compared (5 conversions or 350 clicks in four weeks), and a round asks for new ads in at most three of them, the most expensive first.
+
+| What the round sees | What it asks for |
+| --- | --- |
+| One ad is clearly worse | A new ad in its place, now |
+| Fewer than three ads | The missing ones |
+| Three ads, nothing clear after four weeks | A new ad in place of the weakest, so the testing never stops. An ad Google hardly shows has lost |
+| Three ads, and one is younger than four weeks | Nothing yet |
+
+- "Clearly" means that chance alone would give such a difference less than one time in twenty, that cost per conversion and conversions per time shown point the same way, and that it still holds with any one of the other ads left out. Everything else is `unclear`. Say "can't tell yet", never "about the same".
+- Headlines and descriptions are compared only with those in the same position. Google credits the whole ad's result to every text it showed, so a verdict on a text is a guide for writing, not proof.
+- Google's own rating (`google_rating`) says how varied the texts are, not how the ad performs. Show it next to the figures, and never swap an ad because of it.
+- Write each new ad with an angle the other ads do not have. Build on the texts that do better and on `converting_searches`, in the words customers use. Claim only what the business profile has proof for.
+- `swap_text` is a text that does worse in many small ad groups at once. It is changed in Google Ads Editor with find and replace, not by a new ad in each.
 
 ## Rules the draft check looks for
 

@@ -14,6 +14,7 @@ import type { WorkspaceDb } from '../store/workspaceDb.ts';
 import { askForAccountKeywords, lookUpAccountKeywords } from './accountKeywords.ts';
 import type { AppContext } from './context.ts';
 import { KEYWORD_RECIPE } from './keywordDataset.ts';
+import { viewAds, type AdsView } from './roundAdFacts.ts';
 
 const DAYS = 28;
 /** So many keywords from keyword research are held against the account at a time. */
@@ -27,6 +28,9 @@ export interface RoundFacts {
   searches: RoundSearch[];
   keywords: RunningKeyword[];
   adGroups: Map<string, RoundPlace>;
+  campaigns: Map<string, string>;
+  adRows: Row[] | null;
+  newAdRows: Row[] | null;
   /** What Search cost in all, and what the searches in this round cost. The rest went to searches that are keywords already, to cheaper ones and to searches so few people make that Google does not name them. */
   coverage: { spent: number; seen: number };
   limitations: string[];
@@ -56,6 +60,10 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
   if (!keywordRows) limitations.push('wide_keywords was not collected, so keywords that are too wide are not looked for.');
   const byConversions = rowsOf('searches_by_conversions');
   if (!byConversions) limitations.push('searches_by_conversions was not collected, so a cheap search that brings conversions can be missing.');
+  const adRows = rowsOf('round_ads');
+  const newAdRows = rowsOf('new_ads');
+  if (!adRows) limitations.push('round_ads was not collected, so the ads are not compared.');
+  else if (!newAdRows) limitations.push('new_ads was not collected, so it is not known which ads are younger than four weeks. An ad is only swapped where the difference is clear.');
   const inScope = (r: Row) => !snap.body.scope.campaign_ids?.length || snap.body.scope.campaign_ids.includes(str(r['campaign.id']));
   const spent = campaigns.filter((r) => str(r['campaign.advertising_channel_type']) === 'SEARCH' && inScope(r)).reduce((n, r) => n + num(r['metrics.cost_micros']) / 1e6, 0);
 
@@ -69,6 +77,9 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
     searches,
     keywords,
     adGroups: new Map(places.map(({ campaign_id, campaign, ad_group_id, ad_group }) => [ad_group_id, { campaign_id, campaign, ad_group_id, ad_group }])),
+    campaigns: names,
+    adRows,
+    newAdRows,
     coverage: { spent, seen: sumFigures(searches).cost },
     limitations,
   };
@@ -104,6 +115,7 @@ function readOpportunities(ws: WorkspaceDb, searches: RoundSearch[], datasets: s
 
 export interface RoundView extends Piles {
   facts: RoundFacts;
+  ads: AdsView;
   researches: RoundResearch[];
   /** Searches nobody has judged: those with enough to act on first, then the most expensive. */
   to_judge: RoundSearch[];
@@ -116,7 +128,7 @@ export interface RoundView extends Piles {
 }
 
 /** Everything one round says about the searches, from the snapshot and the judgments so far. */
-export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'judgments' | 'left_out' | 'keyword_datasets'>): RoundView {
+export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'judgments' | 'left_out' | 'keyword_datasets' | 'new_ads'>): RoundView {
   const facts = readRoundFacts(ws, snap);
   const fitOf = fitLookup(round.judgments, profile);
   const researches = roundResearches(ws, round.keyword_datasets);
@@ -141,14 +153,17 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
   if (unknown.length > 0) facts.limitations.push(`No ad group ${unknown.join(', ')} turned up among the account's searches and keywords in this round, so those searches are put where the ad was shown. Use an id from ad_groups.`);
 
   const to_judge = facts.searches.filter((s) => fitOf(s.search) === null).sort((a, b) => Number(enoughToActOn(b)) - Number(enoughToActOn(a)) || b.conversions - a.conversions || b.cost - a.cost);
+  const ads = viewAds(ctx, ws, snap, { profile, ...facts, fitOf, newAds: round.new_ads, busy: new Set(), silent: new Set(round.left_out) });
   return {
     ...piles,
+    changes: [...piles.changes, ...ads.changes],
+    ads,
     facts,
     researches,
     to_judge,
     keywords_to_judge: [...new Set(piles.wide.slice(0, MOST_WIDE).filter((k) => k.advice === 'unknown').map((k) => keywordKey(k.text)))],
     shared_words: groupByWords(to_judge, 1, 3, 3).sort((a, b) => b.cost - a.cost || b.words.length - a.words.length),
-    not_checked: unchecked.length > 0 ? [`Whether ${unchecked.length} of the suggestions clash with keywords the account already has. Follow account_check.`] : [],
+    not_checked: [...(unchecked.length > 0 ? [`Whether ${unchecked.length} of the suggestions clash with keywords the account already has. Follow account_check.`] : []), ...(ads.compared && !ads.small_compared ? ['The ads in ad groups with too little traffic to compare ads in. They can only be judged together, by the texts they share, and that takes an ad_text_performance answer for the whole account.'] : [])],
     account_check: unchecked.length > 0 ? askForAccountKeywords(ctx, snap.body.scope, unchecked) : null,
   };
 }

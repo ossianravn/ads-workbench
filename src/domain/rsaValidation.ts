@@ -9,7 +9,8 @@ const VALIDATOR_VERSION = RULE_VERSIONS.rsa_validator!;
 // Google Ads double-width character counting (CJK, Hangul, Katakana, Hiragana, Fullwidth forms count as 2;
 // Latin/Danish å/æ/ø and combining diacritics on NFC base chars count according to grapheme/codepoint rules).
 export function googleAdsCharLength(text: string): number {
-  const nfc = text.normalize('NFC');
+  // Of an inserted keyword or place, Google counts the text that stands in for it.
+  const nfc = text.normalize('NFC').replace(/\{(?:keyword|location\([^)]*\)):([^}]*)\}/gi, '$1');
   let width = 0;
   for (const ch of nfc) {
     const cp = ch.codePointAt(0)!;
@@ -37,6 +38,119 @@ export function googleAdsCharLength(text: string): number {
 const FACTUAL_CLAIM_REGEX =
   /(?:\b\d+(?:[.,]\d+)?\s*(?:%|kr\.?|dkk|eur|usd|\$|€|års|år|timer|dage|stjerner)\b|\bgaranti\b|\bcertificeret\b|\bstatsautoriseret\b|\bbedst i test\b|\b#1\b|\bguaranteed\b|\bcertified\b|\bfree\b|\bgratis\b)/i;
 
+type Finding = Omit<ValidationFinding, 'id' | 'rule_version'>;
+const withId = (f: Finding): ValidationFinding => ({ ...f, id: `val_${sha256Hex(`${f.layer}:${f.entity_id}:${f.field}:${f.rule_id}:${f.explanation}`).slice(0, 12)}`, rule_version: VALIDATOR_VERSION });
+
+/** One ad against Google's limits and, when complete, against the business profile: claims that need proof and words to avoid. */
+export function checkRsa(rsa: CampaignSpecBody['entities']['rsas'][number], profile: AccountProfileBody, scope: 'structure' | 'complete'): ValidationFinding[] {
+  const findings: ValidationFinding[] = [];
+  const pushFinding = (f: Finding) => void findings.push(withId(f));
+  if (rsa.headlines.length < 3 || rsa.headlines.length > 15) {
+    pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: 'headlines', rule_id: 'RSA_HEADLINE_COUNT', evidence_refs: [], explanation: `RSA has ${rsa.headlines.length} headlines; Google Ads requires 3 to 15.` });
+  }
+  if (rsa.descriptions.length < 2 || rsa.descriptions.length > 4) {
+    pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: 'descriptions', rule_id: 'RSA_DESC_COUNT', evidence_refs: [], explanation: `RSA has ${rsa.descriptions.length} descriptions; Google Ads requires 2 to 4.` });
+  }
+
+  rsa.headlines.forEach((h, i) => {
+    const len = googleAdsCharLength(h.text);
+    if (len > 30) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `headlines[${i}]`, rule_id: 'RSA_HEADLINE_LEN', evidence_refs: [], explanation: `Headline '${h.text}' has computed Google width ${len} (max 30).`, proposed_correction: 'Shorten headline within 30 double-width characters.' });
+    }
+    if (h.pin_position && ![1, 2, 3].includes(h.pin_position)) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `headlines[${i}].pin_position`, rule_id: 'RSA_PIN_RANGE', evidence_refs: [], explanation: 'Headline pin position must be 1, 2, or 3.' });
+    }
+  });
+
+  rsa.descriptions.forEach((d, i) => {
+    const len = googleAdsCharLength(d.text);
+    if (len > 90) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `descriptions[${i}]`, rule_id: 'RSA_DESC_LEN', evidence_refs: [], explanation: `Description '${d.text}' has computed Google width ${len} (max 90).` });
+    }
+    if (d.pin_position && ![1, 2].includes(d.pin_position)) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `descriptions[${i}].pin_position`, rule_id: 'RSA_DESC_PIN_RANGE', evidence_refs: [], explanation: 'Description pin position must be 1 or 2.' });
+    }
+  });
+
+  for (const [pf, val] of [['path_1', rsa.path_1], ['path_2', rsa.path_2]] as const) {
+    if (val && googleAdsCharLength(val) > 15) {
+      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: pf, rule_id: 'RSA_PATH_LEN', evidence_refs: [], explanation: `${pf} '${val}' has computed width ${googleAdsCharLength(val)} (max 15).` });
+    }
+  }
+
+  if (scope === 'complete') {
+    const approvedClaimMap = new Map(profile.brand.allowed_claims.map((c) => [c.id, c]));
+    const allLines = [
+      ...rsa.headlines.map((h, i) => ({ field: `headlines[${i}]`, ...h })),
+      ...rsa.descriptions.map((d, i) => ({ field: `descriptions[${i}]`, ...d })),
+    ];
+
+    // Claims layer: factual claims must trace to current approved proof
+    for (const line of allLines) {
+      if (FACTUAL_CLAIM_REGEX.test(line.text)) {
+        const validClaims = line.claim_ids
+          .map((cid) => approvedClaimMap.get(cid))
+          .filter((c) => c && c.evidence_refs.length > 0 && (!c.expires_at || c.expires_at > new Date().toISOString()));
+        if (validClaims.length === 0) {
+          pushFinding({
+            layer: 'claims',
+            severity: 'review',
+            entity_id: rsa.entity_id,
+            field: line.field,
+            rule_id: 'CLAIM_PROOF_REQUIRED',
+            evidence_refs: [],
+            explanation: `Factual claim in '${line.text}' has no current, non-expired approved proof in business profile.`,
+            proposed_correction: 'Attach an approved brand claim ID with evidence_refs or rephrase without unsubstantiated claims.',
+          });
+        }
+      }
+      if (line.requires_other_asset_text && !line.pin_position) {
+        pushFinding({
+          layer: 'commercial_fit',
+          severity: 'review',
+          entity_id: rsa.entity_id,
+          field: line.field,
+          rule_id: 'RSA_UNPINNED_DEPENDENCY',
+          evidence_refs: [],
+          explanation: `Asset '${line.text}' depends on '${line.requires_other_asset_text}' but is unpinned; Google may serve them separately.`,
+        });
+      }
+    }
+
+    // Client/editorial layer (never conflated with platform structure errors!)
+    const avoided = profile.brand.avoided_terms ?? [];
+    for (const line of allLines) {
+      for (const term of avoided) {
+        if (line.text.toLocaleLowerCase('da-DK').includes(term.toLocaleLowerCase('da-DK'))) {
+          pushFinding({
+            layer: 'client_editorial',
+            severity: 'suggestion',
+            entity_id: rsa.entity_id,
+            field: line.field,
+            rule_id: 'BRAND_AVOIDED_TERM',
+            evidence_refs: [],
+            explanation: `Client editorial preference: copy contains avoided term '${term}'.`,
+            proposed_correction: `Replace '${term}' with client-preferred phrasing.`,
+          });
+        }
+      }
+    }
+    const normalizedHeadlines = rsa.headlines.map((h) => h.text.trim().toLocaleLowerCase('da-DK'));
+    if (new Set(normalizedHeadlines).size < normalizedHeadlines.length) {
+      pushFinding({
+        layer: 'client_editorial',
+        severity: 'suggestion',
+        entity_id: rsa.entity_id,
+        field: 'headlines',
+        rule_id: 'RSA_DUPLICATE_HEADLINE',
+        evidence_refs: [],
+        explanation: 'Duplicate headline text reduces RSA message diversity.',
+      });
+    }
+  }
+  return findings;
+}
+
 export function validateCampaignSpec(params: {
   spec: CampaignSpecBody;
   profile: AccountProfileBody;
@@ -52,15 +166,11 @@ export function validateCampaignSpec(params: {
   const unsupportedNotes: string[] = [];
   const supportedEntityIds: string[] = [];
 
-  const pushFinding = (f: Omit<ValidationFinding, 'id' | 'rule_version'>) => {
-    const id = `val_${sha256Hex(`${f.layer}:${f.entity_id}:${f.field}:${f.rule_id}:${f.explanation}`).slice(0, 12)}`;
-    findings.push({ ...f, id, rule_version: VALIDATOR_VERSION });
-  };
+  const pushFinding = (f: Finding) => void findings.push(withId(f));
 
   const campaignIds = new Set(spec.entities.campaigns.map((c) => c.entity_id));
   const adGroupMap = new Map(spec.entities.ad_groups.map((ag) => [ag.entity_id, ag]));
   const offerIds = new Set(profile.offers.map((o) => o.id));
-  const approvedClaimMap = new Map(profile.brand.allowed_claims.map((c) => [c.id, c]));
 
   // 1. Campaigns
   for (const camp of spec.entities.campaigns) {
@@ -118,117 +228,10 @@ export function validateCampaignSpec(params: {
       rsaStructuralError = true;
       pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: 'ad_group_entity_id', rule_id: 'REF_AD_GROUP', evidence_refs: [], explanation: `RSA references unknown ad group '${rsa.ad_group_entity_id}'.` });
     }
-    if (rsa.headlines.length < 3 || rsa.headlines.length > 15) {
-      rsaStructuralError = true;
-      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: 'headlines', rule_id: 'RSA_HEADLINE_COUNT', evidence_refs: [], explanation: `RSA has ${rsa.headlines.length} headlines; Google Ads requires 3 to 15.` });
-    }
-    if (rsa.descriptions.length < 2 || rsa.descriptions.length > 4) {
-      rsaStructuralError = true;
-      pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: 'descriptions', rule_id: 'RSA_DESC_COUNT', evidence_refs: [], explanation: `RSA has ${rsa.descriptions.length} descriptions; Google Ads requires 2 to 4.` });
-    }
-
-    rsa.headlines.forEach((h, i) => {
-      const len = googleAdsCharLength(h.text);
-      if (len > 30) {
-        rsaStructuralError = true;
-        pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `headlines[${i}]`, rule_id: 'RSA_HEADLINE_LEN', evidence_refs: [], explanation: `Headline '${h.text}' has computed Google width ${len} (max 30).`, proposed_correction: 'Shorten headline within 30 double-width characters.' });
-      }
-      if (h.pin_position && ![1, 2, 3].includes(h.pin_position)) {
-        rsaStructuralError = true;
-        pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `headlines[${i}].pin_position`, rule_id: 'RSA_PIN_RANGE', evidence_refs: [], explanation: 'Headline pin position must be 1, 2, or 3.' });
-      }
-    });
-
-    rsa.descriptions.forEach((d, i) => {
-      const len = googleAdsCharLength(d.text);
-      if (len > 90) {
-        rsaStructuralError = true;
-        pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `descriptions[${i}]`, rule_id: 'RSA_DESC_LEN', evidence_refs: [], explanation: `Description '${d.text}' has computed Google width ${len} (max 90).` });
-      }
-      if (d.pin_position && ![1, 2].includes(d.pin_position)) {
-        rsaStructuralError = true;
-        pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: `descriptions[${i}].pin_position`, rule_id: 'RSA_DESC_PIN_RANGE', evidence_refs: [], explanation: 'Description pin position must be 1 or 2.' });
-      }
-    });
-
-    for (const [pf, val] of [['path_1', rsa.path_1], ['path_2', rsa.path_2]] as const) {
-      if (val && googleAdsCharLength(val) > 15) {
-        rsaStructuralError = true;
-        pushFinding({ layer: 'structure', severity: 'error', entity_id: rsa.entity_id, field: pf, rule_id: 'RSA_PATH_LEN', evidence_refs: [], explanation: `${pf} '${val}' has computed width ${googleAdsCharLength(val)} (max 15).` });
-      }
-    }
-
+    const own = checkRsa(rsa, profile, params.scope);
+    findings.push(...own);
+    rsaStructuralError ||= own.some((f) => f.severity === 'error');
     if (!rsaStructuralError) supportedEntityIds.push(rsa.entity_id);
-
-    if (params.scope === 'complete') {
-      const allLines = [
-        ...rsa.headlines.map((h, i) => ({ field: `headlines[${i}]`, ...h })),
-        ...rsa.descriptions.map((d, i) => ({ field: `descriptions[${i}]`, ...d })),
-      ];
-
-      // Claims layer: factual claims must trace to current approved proof
-      for (const line of allLines) {
-        if (FACTUAL_CLAIM_REGEX.test(line.text)) {
-          const validClaims = line.claim_ids
-            .map((cid) => approvedClaimMap.get(cid))
-            .filter((c) => c && c.evidence_refs.length > 0 && (!c.expires_at || c.expires_at > new Date().toISOString()));
-          if (validClaims.length === 0) {
-            pushFinding({
-              layer: 'claims',
-              severity: 'review',
-              entity_id: rsa.entity_id,
-              field: line.field,
-              rule_id: 'CLAIM_PROOF_REQUIRED',
-              evidence_refs: [],
-              explanation: `Factual claim in '${line.text}' has no current, non-expired approved proof in business profile.`,
-              proposed_correction: 'Attach an approved brand claim ID with evidence_refs or rephrase without unsubstantiated claims.',
-            });
-          }
-        }
-        if (line.requires_other_asset_text && !line.pin_position) {
-          pushFinding({
-            layer: 'commercial_fit',
-            severity: 'review',
-            entity_id: rsa.entity_id,
-            field: line.field,
-            rule_id: 'RSA_UNPINNED_DEPENDENCY',
-            evidence_refs: [],
-            explanation: `Asset '${line.text}' depends on '${line.requires_other_asset_text}' but is unpinned; Google may serve them separately.`,
-          });
-        }
-      }
-
-      // Client/editorial layer (never conflated with platform structure errors!)
-      const avoided = profile.brand.avoided_terms ?? [];
-      for (const line of allLines) {
-        for (const term of avoided) {
-          if (line.text.toLocaleLowerCase('da-DK').includes(term.toLocaleLowerCase('da-DK'))) {
-            pushFinding({
-              layer: 'client_editorial',
-              severity: 'suggestion',
-              entity_id: rsa.entity_id,
-              field: line.field,
-              rule_id: 'BRAND_AVOIDED_TERM',
-              evidence_refs: [],
-              explanation: `Client editorial preference: copy contains avoided term '${term}'.`,
-              proposed_correction: `Replace '${term}' with client-preferred phrasing.`,
-            });
-          }
-        }
-      }
-      const normalizedHeadlines = rsa.headlines.map((h) => h.text.trim().toLocaleLowerCase('da-DK'));
-      if (new Set(normalizedHeadlines).size < normalizedHeadlines.length) {
-        pushFinding({
-          layer: 'client_editorial',
-          severity: 'suggestion',
-          entity_id: rsa.entity_id,
-          field: 'headlines',
-          rule_id: 'RSA_DUPLICATE_HEADLINE',
-          evidence_refs: [],
-          explanation: 'Duplicate headline text reduces RSA message diversity.',
-        });
-      }
-    }
   }
 
   return {

@@ -40,6 +40,13 @@ export interface MethodReview {
   not_checked: string[];
 }
 
+/** How many headlines two ads share, when that is more than half of the shorter list. Comparing such ads teaches little. */
+export function sharedHeadlines(a: string[], b: string[]): number | null {
+  const [own, texts] = [new Set(a.map(keywordKey)), new Set(b.map(keywordKey))];
+  const shared = [...own].filter((t) => texts.has(t)).length;
+  return shared * 2 > Math.min(own.size, texts.size) ? shared : null;
+}
+
 const pageOf = (url: string): string => url.replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
 
 /** Which overrule covers a finding: one for that thing, for the ad group or campaign it sits in, or for the whole draft. */
@@ -133,10 +140,8 @@ export function reviewAgainstMethod(params: {
 
     for (const [i, a] of ads.entries()) {
       for (const b of ads.slice(i + 1)) {
-        const texts = new Set(b.headlines.map((h) => keywordKey(h.text)));
-        const own = new Set(a.headlines.map((h) => keywordKey(h.text)));
-        const shared = [...own].filter((t) => texts.has(t)).length;
-        if (shared * 2 > Math.min(own.size, texts.size)) {
+        const shared = sharedHeadlines(a.headlines.map((h) => h.text), b.headlines.map((h) => h.text));
+        if (shared !== null) {
           add('METHOD_ADS_ALIKE', b.entity_id, [g.entity_id, ...parents], 'headlines', `Two ads in '${g.name}' share ${shared} of their headlines, so comparing them teaches little.`, 'Give each ad an angle of its own, and share only headlines every ad needs, such as the brand.');
         }
       }

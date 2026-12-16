@@ -1,5 +1,5 @@
 import { campaignFilter, dateBetween, type RecipeDefinition } from './recipesConfig.ts';
-import { methodRecipe } from './recipesMethod.ts';
+import { METRIC_FIELDS, methodRecipe } from './recipesMethod.ts';
 
 const RUNNING = "campaign.advertising_channel_type = 'SEARCH' AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED'";
 const PLACE = 'campaign.id, ad_group.id, ad_group.name';
@@ -28,6 +28,8 @@ const searches = (recipe_id: string, condition: string, order: string, limit: nu
       `SELECT ${PLACE}, search_term_view.search_term, segments.keyword.info.text, segments.keyword.info.match_type, ${FIGURES} FROM search_term_view WHERE ${RUNNING} AND search_term_view.status = 'NONE' AND ${condition} AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY ${order} DESC LIMIT ${limit}`,
   });
 
+export const MOST_NEW_ADS = 200;
+
 /** What the weekly round reads on top of overview_campaigns, which gives the campaigns' names and the whole Search spend. */
 export const ROUND_RECIPES: Record<string, RecipeDefinition> = {
   searches_by_cost: searches('searches_by_cost', 'metrics.clicks > 0', 'metrics.cost_micros', 200),
@@ -42,6 +44,26 @@ export const ROUND_RECIPES: Record<string, RecipeDefinition> = {
     imposed_limit: 50,
     compileQuery: ({ window, campaignIds }) =>
       `SELECT ${PLACE}, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ${FIGURES} FROM keyword_view WHERE ${RUNNING} AND ad_group_criterion.status = 'ENABLED' AND ad_group_criterion.keyword.match_type != 'EXACT' AND metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC LIMIT 50`,
+  }),
+  // One row per ad. The ad groups with enough traffic to compare ads are among the most expensive.
+  round_ads: methodRecipe('round_ads', {
+    resource: 'ad_group_ad',
+    dimensions: ['campaign.id', 'ad_group.id', 'ad_group_ad.ad.id'],
+    grain_keys: ['ad_group.id', 'ad_group_ad.ad.id'],
+    imposed_limit: 60,
+    compileQuery: ({ window, campaignIds }) =>
+      `SELECT ${PLACE}, ad_group_ad.ad.id, ad_group_ad.ad_strength, ${METRIC_FIELDS} FROM ad_group_ad WHERE ${RUNNING} AND ad_group_ad.status = 'ENABLED' AND ad_group_ad.ad.type = 'RESPONSIVE_SEARCH_AD' AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC LIMIT 60`,
+  }),
+  // An ad made during the four weeks has not had its time yet.
+  new_ads: methodRecipe('new_ads', {
+    resource: 'change_event',
+    metrics: [],
+    dimensions: ['change_event.change_resource_name', 'change_event.change_date_time'],
+    grain_keys: ['change_event.change_resource_name', 'change_event.change_date_time'],
+    date_basis: null,
+    imposed_limit: MOST_NEW_ADS,
+    compileQuery: ({ window }) =>
+      `SELECT change_event.change_resource_name, change_event.change_date_time FROM change_event WHERE change_event.change_resource_type = 'AD_GROUP_AD' AND change_event.resource_change_operation = 'CREATE' AND change_event.change_date_time >= '${window?.start ?? '2026-11-01'} 00:00:00' AND change_event.change_date_time <= '${window?.end ?? '2026-11-28'} 23:59:59' ORDER BY change_event.change_date_time DESC LIMIT ${MOST_NEW_ADS}`,
   }),
 };
 

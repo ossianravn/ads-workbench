@@ -11,9 +11,9 @@ import { KEYWORD_RECIPE } from './keywordDataset.ts';
 /** Keywords change; an older answer says little about today's account. */
 const USABLE_DAYS = 30;
 
-const rowsOf = <T = Row>(ws: WorkspaceDb, ds: StoredDatasetRow): T[] => (ds.normalized_artifact_id ? ws.artifacts.readJsonlRows<T>(ds.normalized_artifact_id) : []);
+export const rowsOf = <T = Row>(ws: WorkspaceDb, ds: StoredDatasetRow): T[] => (ds.normalized_artifact_id ? ws.artifacts.readJsonlRows<T>(ds.normalized_artifact_id) : []);
 
-const newestFirst = (ws: WorkspaceDb, recipeId: string): StoredDatasetRow[] => ws.listDatasets().filter((d) => d.recipe_id === recipeId).reverse();
+export const newestFirst = (ws: WorkspaceDb, recipeId: string): StoredDatasetRow[] => ws.listDatasets().filter((d) => d.recipe_id === recipeId).reverse();
 
 /** Monthly searches, price and fit for keywords, from the researches and files saved in the workspace. The newest wins. */
 export function keywordFacts(ws: WorkspaceDb, texts: string[]): Map<string, KeywordFact> {
@@ -70,6 +70,6 @@ export function askForAccountKeywords(ctx: AppContext, scope: Scope, questions: 
   }
   return {
     queries: compactAccountKeywordQueries(questions).map((query) => ({ query, import: { kind: 'ads_export', scope, mapping: { recipe_id: 'account_keywords' }, manifest: { query } } })),
-    steps: "Run each query with the tool that reads this account, at the highest row limit it allows. An answer with exactly that many rows is cut: split the query's keywords over two. Save the rows as a JSON file ([] when there are none) and import it with ads_import and the arguments in import. Then make this call again.",
+    steps: "Run each query with the tool that reads this account, at the highest row limit it allows. An answer with exactly that many rows is cut: split the query's keywords over two. Import the answer with ads_import and the arguments in import: the file the session saved it in, or the rows as a JSON file ([] when there are none). Then make this call again.",
   };
 }

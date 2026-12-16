@@ -9,7 +9,7 @@ import { columnTargets, mapImportedRows, selectedButAbsent } from '../domain/imp
 import { executeDatasetQuery } from '../domain/queryEngine.ts';
 import { RECIPES } from '../domain/recipes.ts';
 import { normalizeGoogleAdsRow } from '../providers/google-ads/normalize.ts';
-import { parseImportFile } from '../providers/import/parser.ts';
+import { parseImportFiles } from '../providers/import/parts.ts';
 import { currentVersions } from '../version.ts';
 import type { AppContext } from './context.ts';
 import { importKeywords } from './keywordImport.ts';
@@ -28,10 +28,11 @@ export async function handleImport(ctx: AppContext, input: AdsImportInput): Prom
   const parseOpts = { decimal_separator: mapping.decimal_separator, delimiter: mapping.delimiter, numeric_columns: mapping.numeric_columns };
   // A file filed under one of the review's recipes is mapped to that recipe's field names, so its metric columns are numbers.
   const reviewRecipe = input.kind === 'ads_export' && mapping.recipe_id && RECIPES[mapping.recipe_id] ? mapping.recipe_id : null;
-  let parsed = parseImportFile(input.source_path, parseOpts);
+  const files = [input.source_path, ...(input.more_source_paths ?? [])];
+  let parsed = parseImportFiles(files, parseOpts);
   if (reviewRecipe && parsed.format === 'csv') {
     const metricColumns = Object.entries(columnTargets(parsed.headers, mapping.columns)).filter(([, target]) => target.startsWith('metrics.')).map(([header]) => header);
-    if (metricColumns.length > 0) parsed = parseImportFile(input.source_path, { ...parseOpts, numeric_columns: [...(mapping.numeric_columns ?? []), ...metricColumns] });
+    if (metricColumns.length > 0) parsed = parseImportFiles(files, { ...parseOpts, numeric_columns: [...(mapping.numeric_columns ?? []), ...metricColumns] });
   }
   const prior = input.snapshot_id ? ws.records.getRevision<SnapshotBody>('snapshot', input.snapshot_id) : null;
   if (input.snapshot_id && !prior) {
@@ -117,12 +118,12 @@ export async function handleImport(ctx: AppContext, input: AdsImportInput): Prom
   const snapshotId = prior?.id ?? `snap_imp_${randomUUID().slice(0, 10)}`;
   const now = new Date().toISOString();
   // The caller knows whether the tool that produced the file cut the answer short; the file cannot show it.
-  const partial = parsed.partial_coverage || mapping.truncated === true;
   const rowCount = parsed.normalized_rows.length;
   const asked = /\bLIMIT (\d+)\s*$/i.exec(typeof given.query === 'string' ? given.query : '')?.[1];
   // A query that asks for that many rows itself got what it asked for.
   const roundCount = jsonAnswer && mapping.truncated !== true && ROW_CAPS.has(rowCount) && Number(asked) !== rowCount;
-  const partialReasons = [...parsed.partial_reasons, ...(mapping.truncated === true ? ['collector_limit'] : [])];
+  const partialReasons = [...parsed.partial_reasons.filter((r) => r !== 'collector_limit' || Number(asked) !== rowCount), ...(mapping.truncated === true ? ['collector_limit'] : [])];
+  const partial = partialReasons.length > 0;
 
   const manifest: DatasetManifest = {
     dataset_id: datasetId,
@@ -130,7 +131,7 @@ export async function handleImport(ctx: AppContext, input: AdsImportInput): Prom
     recipe_id: mapping.recipe_id ?? `import_${input.kind}`,
     recipe_version: '1.0.0',
     query: typeof given.query === 'string' && given.query ? given.query : `import:${input.source_path}`,
-    query_digest: canonicalDigest({ source: input.source_path, format: parsed.format }),
+    query_digest: canonicalDigest({ source: files.length > 1 ? files : input.source_path, format: parsed.format }),
     resource: input.kind,
     parameters: input.manifest ?? {},
     dimensions: mapped?.headers ?? parsed.headers,

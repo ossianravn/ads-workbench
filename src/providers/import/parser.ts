@@ -3,8 +3,9 @@ import { AppError } from '../../contracts/errors.ts';
 import { canonicalDecimal } from '../../domain/decimal.ts';
 import { normalizeGoogleAdsRow } from '../google-ads/normalize.ts';
 import { readImportText } from './readText.ts';
+import { rowsInAnswer } from './toolAnswer.ts';
 
-export type DetectedFormat = 'csv' | 'jsonl' | 'json_array' | 'google_ads_search_json' | 'google_ads_search_stream_json';
+export type DetectedFormat = 'csv' | 'jsonl' | 'json_array' | 'google_ads_search_json' | 'google_ads_search_stream_json' | 'tool_answer_json';
 
 export interface ParsedImportResult {
   format: DetectedFormat;
@@ -159,6 +160,12 @@ export function parseImportFile(
             envelope_count: 1,
           },
         };
+      }
+
+      const answer = rowsInAnswer(parsed);
+      if (answer) {
+        const rows = answer.rows.map(normalizeGoogleAdsRow);
+        return { format: 'tool_answer_json', headers: collectKeys(rows), raw_rows: answer.rows, normalized_rows: rows, rejected_rows: [], partial_coverage: answer.more, partial_reasons: answer.more ? ['collector_limit'] : [] };
       }
 
       if (Array.isArray(parsed)) {

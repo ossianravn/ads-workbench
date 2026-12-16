@@ -122,6 +122,19 @@ export function fewerThanExpected(
   return { expected, flagged: chanceOfAtMost(Math.ceil(segment.conv), expected) < 0.05 };
 }
 
+/** With `total` conversions that each fall on this part with the chance `share`: how likely is it to get at most, or at least, k? */
+export function chanceInShare(side: 'at most' | 'at least', k: number, total: number, share: number): number {
+  const n = Math.max(k, Math.round(total));
+  const top = side === 'at most' ? k : k - 1;
+  let logTerm = n * Math.log(1 - share);
+  let sum = 0;
+  for (let i = 0; i <= top; i++) {
+    sum += Math.exp(logTerm);
+    logTerm += Math.log((n - i) / (i + 1)) + Math.log(share / (1 - share));
+  }
+  return side === 'at most' ? sum : 1 - sum;
+}
+
 /** The other direction: would a result this high happen less than 1 time in 20 when `expected` were expected? */
 export function moreThanExpected(conv: number, expected: number): boolean {
   const k = Math.floor(conv);
