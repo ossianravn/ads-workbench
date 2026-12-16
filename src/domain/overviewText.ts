@@ -43,7 +43,9 @@ const DA = {
   late: 'De seneste dages konverteringer kan stadig stige, fordi nogle først registreres flere dage efter klikket.',
   clients: { GOOGLE_ADS_SCRIPTS: 'Script', GOOGLE_ADS_WEB_CLIENT: 'Google Ads', GOOGLE_ADS_AUTOMATED_RULE: 'Automatisk regel', GOOGLE_ADS_API: 'API', GOOGLE_ADS_EDITOR: 'Google Ads Editor', GOOGLE_ADS_RECOMMENDATIONS: 'Anbefaling', GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: 'Automatisk anbefaling', GOOGLE_ADS_MOBILE_APP: 'Mobilapp' } as Record<string, string>,
   kinds: { budget: 'budget', bidding: 'budgivning', 'conversion setting': 'konverteringsindstilling', 'campaign status, network or location setting': 'status, netværk eller geografi', campaign: 'kampagne', ad_group: 'annoncegruppe', ad_group_ad: 'annonce', ad_group_criterion: 'søgeord', ad: 'annonce', asset: 'aktiv', campaign_asset: 'aktiv' } as Record<string, string>,
-  changed: (n: number, campaigns: number) => `${n === 1 ? '1 ændring' : `${n} ændringer`} i ${campaigns === 1 ? '1 kampagne' : `${campaigns} kampagner`}`,
+  // Assets and other account-wide changes belong to no campaign.
+  changed: (n: number, campaigns: number) => `${n === 1 ? '1 ændring' : `${n} ændringer`}${campaigns === 0 ? '' : ` i ${campaigns === 1 ? '1 kampagne' : `${campaigns} kampagner`}`}`,
+  more_changes: (n: number, from: string) => `${n === 1 ? '1 ændring mere' : `${n} ændringer mere`}, tilbage til ${from}`,
 };
 
 const EN: typeof DA = {
@@ -86,7 +88,8 @@ const EN: typeof DA = {
   late: 'Conversions for the last days can still rise, because some are recorded days after the click.',
   clients: { ...DA.clients, GOOGLE_ADS_AUTOMATED_RULE: 'Automated rule', GOOGLE_ADS_RECOMMENDATIONS: 'Recommendation', GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: 'Automatic recommendation', GOOGLE_ADS_MOBILE_APP: 'Mobile app' },
   kinds: { budget: 'budget', bidding: 'bidding', 'conversion setting': 'conversion setting', 'campaign status, network or location setting': 'status, network or location', campaign: 'campaign', ad_group: 'ad group', ad_group_ad: 'ad', ad_group_criterion: 'keyword', ad: 'ad', asset: 'asset', campaign_asset: 'asset' },
-  changed: (n, campaigns) => `${n === 1 ? '1 change' : `${n} changes`} in ${campaigns === 1 ? '1 campaign' : `${campaigns} campaigns`}`,
+  changed: (n, campaigns) => `${n === 1 ? '1 change' : `${n} changes`}${campaigns === 0 ? '' : ` in ${campaigns === 1 ? '1 campaign' : `${campaigns} campaigns`}`}`,
+  more_changes: (n, from) => `${n === 1 ? '1 more change' : `${n} more changes`}, back to ${from}`,
 };
 
 const CHANNELS: Record<string, string> = {

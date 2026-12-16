@@ -164,7 +164,8 @@ export function overviewCharts(facts: OverviewFacts, words: OverviewWords): Over
   const chart = (id: OverviewChart['id'], title: string, legend: string[], source: (place: Place) => string, finish: (svg: string) => string, narrow?: string) => {
     charts.push({ id, title, legend, mermaid: source('board'), wide: finish(draw(`${id}-wide`, source('wide'))), narrow: narrow ?? finish(draw(`${id}-narrow`, source('phone'), 12)) });
   };
-  if (facts.total.cost > 0) chart('flow', t.flow, [], (place) => flowSource(facts, words, place), markThinBands);
+  // One campaign is one band from end to end: the chart would say nothing the figures above it do not.
+  if (facts.campaigns.length > 1 && facts.total.cost > 0) chart('flow', t.flow, [], (place) => flowSource(facts, words, place), markThinBands);
   // One campaign always has all of both, so there is nothing to compare.
   if (facts.campaigns.length > 1 && facts.total.conversions > 0 && facts.total.cost > 0) {
     const bars = shareBars(facts, words);
@@ -174,7 +175,10 @@ export function overviewCharts(facts: OverviewFacts, words: OverviewWords): Over
     const legend = facts.daily[0]!.before ? [t.now, t.earlier] : [];
     const counts = (svg: string) => numbers(svg, words.count);
     chart('spend_by_day', t.spend, legend, (place) => byDaySource(facts, words, 'cost', place), counts);
-    chart('conversions_by_day', t.conversions, legend, (place) => byDaySource(facts, words, 'conversions', place), counts);
+    // A flat line at zero in both periods only repeats the 0 in the key figures.
+    if (facts.daily.some((d) => d.conversions > 0 || (d.before?.conversions ?? 0) > 0)) {
+      chart('conversions_by_day', t.conversions, legend, (place) => byDaySource(facts, words, 'conversions', place), counts);
+    }
   }
   return charts;
 }

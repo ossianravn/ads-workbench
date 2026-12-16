@@ -85,11 +85,15 @@ function changesList(facts: OverviewFacts, words: OverviewWords): string {
   if (!facts.changes) return '';
   const { t, day } = words;
   if (facts.changes.length === 0) return section(t.changes, `<p class="quiet">${esc(t.no_changes)}</p>`);
-  const rows = facts.changes.slice(0, 12).map((c) => {
+  const shown = facts.changes.slice(0, 12);
+  const rest = facts.changes.slice(shown.length);
+  const rows = shown.map((c) => {
     const kind = t.kinds[c.kind] ?? c.kind.replaceAll('_', ' ');
     return [esc(day(c.date)), `${esc(kind.charAt(0).toLocaleUpperCase(t.locale) + kind.slice(1))} <span class="quiet">${esc(t.changed(c.count, c.campaigns))}</span>`, esc(t.clients[c.client] ?? c.client.toLowerCase().replaceAll('_', ' '))];
   });
-  return section(t.changes, `<table class="log"><tbody>${rows.map((r) => `<tr>${r.map((html) => `<td>${html}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+  // The list is newest first, so what it leaves out is the oldest; say how much, and how far back it goes.
+  const more = rest.length === 0 ? '' : `<p class="quiet">${esc(t.more_changes(rest.reduce((n, c) => n + c.count, 0), day(rest.at(-1)!.date)))}</p>`;
+  return section(t.changes, `<table class="log"><tbody>${rows.map((r) => `<tr>${r.map((html) => `<td>${html}</td>`).join('')}</tr>`).join('')}</tbody></table>${more}`);
 }
 
 function campaignTable(facts: OverviewFacts, words: OverviewWords): string {
@@ -112,7 +116,8 @@ function campaignTable(facts: OverviewFacts, words: OverviewWords): string {
         ];
       })
     ),
-    facts.campaigns.some((c) => c.verdict === 'unclear') ? `${t.verdict_basis} ${t.unclear_basis}` : t.verdict_basis
+    // With no campaign to compare with, the Expected column is all dashes and needs no explaining.
+    facts.campaigns.every((c) => c.verdict === 'alone') ? '' : facts.campaigns.some((c) => c.verdict === 'unclear') ? `${t.verdict_basis} ${t.unclear_basis}` : t.verdict_basis
   );
 }
 
@@ -155,7 +160,7 @@ ${params.points.length > 0 ? `<ul class="points">${params.points.map((p) => `<li
 ${flow ? section(t.flow, figure(flow)) : ''}
 ${moversTable(facts, words)}
 ${shares ? section(t.shares, legend(shares.legend) + figure(shares)) : ''}
-${days.length > 0 ? section(t.by_day, `<div class="days">${legend(days[0]!.legend)}<div class="pair">${days.map((c) => `<div><h3>${esc(c.title)}</h3>${figure(c)}</div>`).join('')}</div></div>`, t.late) : ''}
+${days.length > 0 ? section(t.by_day, `<div class="days">${legend(days[0]!.legend)}<div class="pair">${days.map((c) => `<div><h3>${esc(c.title)}</h3>${figure(c)}</div>`).join('')}</div></div>`, chart('conversions_by_day') ? t.late : '') : ''}
 ${conversionsTable(facts, words)}
 ${changesList(facts, words)}
 ${campaignTable(facts, words)}
