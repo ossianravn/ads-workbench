@@ -145,7 +145,7 @@ node "<install folder>/runtime/cli.mjs" --data-dir "<data folder>" plan authoriz
 
 The user runs it in a terminal and types `APPROVE`. That saves an approval on this machine; it does not call Google Ads. Piped or automated input is refused, so an agent cannot approve its own plan. Back in chat the agent applies the plan: it runs Google's `validate_only` check and a live check for conflicts with active keywords, adds the negative, and reads the campaign back to save a receipt. After a network timeout, a lock blocks retries until a fresh readback shows what Google stored.
 
-**Campaign builds go through Google Ads Editor.** New Search campaigns and restructures start from account search history, imported keyword lists, or an optional self-hosted CCC26 keyword-research server. Low-fit and competitor terms are kept to seed launch negatives. A draft passes four checks (Google's responsive search ad limits, including double-width characters; claims backed by the business profile; landing-page fit; brand tone) before it is exported as six numbered UTF-16LE TSV files, `01-campaigns.tsv` to `06-responsive-search-ads.tsv`, plus a landing-page brief. After importing and again after posting, the user shares Editor's summary with the agent, which compares every `added`, `updated`, `skipped` and `error` row with the plan.
+**Campaign builds go through Google Ads Editor.** New Search campaigns and restructures start from the account's own searches, keyword research in Creative Content Cloud, or a keyword file such as an export from Keyword Planner. Low-fit and competitor terms are kept to seed launch negatives. A draft passes four checks (Google's responsive search ad limits, including double-width characters; claims backed by the business profile; landing-page fit; brand tone) before it is exported as six numbered UTF-16LE TSV files, `01-campaigns.tsv` to `06-responsive-search-ads.tsv`, plus a landing-page brief. After importing and again after posting, the user shares Editor's summary with the agent, which compares every `added`, `updated`, `skipped` and `error` row with the plan.
 
 ## How follow-up works
 
@@ -275,9 +275,13 @@ First find the host's data folder: ask the agent to open a workspace and read `d
 
 4. In chat, open the client's workspace and ask: "Discover accounts on `prod-ads` and select customer `<client_customer_id>`."
 
-### Option 3: a self-hosted CCC26 keyword-research server
+### Keyword research from Creative Content Cloud
 
-CCC26 is the author's own keyword-research server and is not publicly available. If you have access to one, save `ccc-connection.json` and a bearer-token file (`{ "type": "bearer_token", "token": "..." }`), then register them with `connection configure --provider ccc` and `connection authorize`:
+Creative Content Cloud (CCC) is the author's own product, and its keyword research gives searches and questions with monthly volume, price and how well each one fits a topic. If your business has an organization in CCC and you have added its connector to your assistant, there is nothing to set up here: ask "Which searches should we go after for `<service>`?". The assistant looks for finished research on the topic and reuses it, which costs nothing. It asks you before it starts a new one, because that costs CCC credits. The keywords are then saved in the workspace, including the ones that don't fit, which a new campaign needs to block.
+
+Without CCC, research uses the account's own searches or a keyword file. An export from Keyword Planner can be imported as it is.
+
+If you run a CCC server yourself, Ads Workbench can also call it directly. Save `ccc-connection.json` and a bearer-token file (`{ "type": "bearer_token", "token": "..." }`), then register them with `connection configure --provider ccc` and `connection authorize`:
 
 ```json
 {
@@ -288,14 +292,12 @@ CCC26 is the author's own keyword-research server and is not publicly available.
 }
 ```
 
-Without CCC26, research works from account search history and imported keyword lists.
-
 ## What version 0.1 covers
 
 | Area | In 0.1 | Planned as separate extensions |
 | --- | --- | --- |
 | **Channels** | Search and AI Max: reviews, research, builds and exact negatives. Other campaign types are inventoried, and shown in the overview. | Performance Max, Shopping, Display and Video |
-| **Data sources** | Google Ads REST `v26`, CSV/TSV/JSON/JSONL import, optional CCC26, the built-in example | Search Console, GA4, Ads Transparency Center, Keyword Planner |
+| **Data sources** | Google Ads REST `v26`, CSV/TSV/JSON/JSONL import, keyword files (including Keyword Planner's), Creative Content Cloud, the built-in example | Search Console, GA4, Ads Transparency Center |
 | **Live changes** | Campaign-level exact Search negatives, and removing negatives the plugin created | Wider campaign, ad, keyword, bid or budget changes |
 | **Campaign builds** | Ad validation, landing-page briefs, six Editor files, comparison after import | Automating the browser or Google Ads Editor |
 | **Follow-up** | CRM journal, provisional and mature cohorts, check for other changes, due reviews | CRM uploads to Google, multi-account triage, scheduled runs |
@@ -319,7 +321,7 @@ The record is in [`compatibility-receipt.json`](compatibility-receipt.json).
   - `ai_max_expansion_assets` names one campaign with `=`, because Google rejects a list of campaigns in that query. With several campaigns in scope it reads every Search campaign in the account.
   - The change history returns at most 10,000 changes per query. The review reads only the reviewed campaigns, newest first, and leaves out campaign targeting changes (locations, schedules, campaign negatives, IP exclusions), which a tool that updates them automatically can write by the thousand.
   - The change history does not report edits to conversion actions or to shared bid strategies, so `MEAS-02` answers `unknown` on API data.
-- **Not verified:** Ads Workbench's own connection to the Google Ads API (sign-in, paging and making changes), a report file downloaded from Google Ads itself, a live CCC26 run, importing the Editor files into Google Ads Editor, approving and applying a plan in a conversation, and any conversation in Codex or Antigravity.
+- **Not verified:** Ads Workbench's own connection to the Google Ads API (sign-in, paging and making changes), a report file downloaded from Google Ads itself, starting a new keyword research in CCC (reading a finished one is), a keyword file downloaded from Keyword Planner itself, importing the Editor files into Google Ads Editor, approving and applying a plan in a conversation, and any conversation in Codex or Antigravity.
 
 ## Development and attribution
 

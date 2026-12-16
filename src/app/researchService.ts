@@ -1,14 +1,12 @@
-import { randomUUID } from 'node:crypto';
 import type { DataMode } from '../contracts/common.ts';
-import type { DatasetManifest } from '../contracts/evidence.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
 import type { AdsResearchInput } from '../contracts/mcpWorkflows.ts';
 import type { KeywordEvidence, ResearchRequest } from '../contracts/planning.ts';
 import { canonicalDigest, sha256Hex } from '../domain/canonical.ts';
 import { fetchAllCccCandidates, normalizeCccCandidate, validateCccStartInput } from '../providers/ccc/client.ts';
-import { currentVersions } from '../version.ts';
 import type { AppContext } from './context.ts';
 import { failJobOnThrow } from './jobSupport.ts';
+import { countKeywords, saveKeywordDataset } from './keywordDataset.ts';
 import { keywordSourceFor, otherKeywordSources } from './keywordSources.ts';
 import { saveResearchRecord } from './researchRecords.ts';
 
@@ -20,7 +18,7 @@ export async function handleResearch(ctx: AppContext, input: AdsResearchInput): 
   const ws = ctx.requireWorkspace(input.workspace_id);
   const digest = canonicalDigest(input);
   const req = input.request;
-  if (!keywordSourceFor(ctx, ws, req)) return otherKeywordSources(ws, input.request_id);
+  if (!keywordSourceFor(ctx, ws, req)) return otherKeywordSources(ws, input.request_id, req);
   const dedupedSeeds = Array.from(new Set(req.seed_topics.map((s) => s.trim()).filter(Boolean)));
   for (const seed of dedupedSeeds) {
     validateCccStartInput({
@@ -170,58 +168,35 @@ async function runResearchJobBody(ctx: AppContext, workspaceId: string, jobId: s
     }
   }
 
-  const datasetId = `ds_res_${randomUUID().slice(0, 10)}`;
   const rawArt = ws.artifacts.writeJsonlArtifact({ subdir: 'evidence', group_id: jobId, file_name: 'research_raw.jsonl', rows: rawPayloads, source_mode, creator: 'ads_research' });
-  const normArt = ws.artifacts.writeJsonlArtifact({ subdir: 'evidence', group_id: jobId, file_name: 'research_candidates.jsonl', rows: allCandidates, source_mode, creator: 'ads_research' });
-
   const now = new Date().toISOString();
-  const manifest: DatasetManifest = {
-    dataset_id: datasetId,
-    snapshot_id: jobId,
-    recipe_id: 'ccc_keyword_research',
-    recipe_version: '1.0.0',
-    query: `ccc:${seeds.join('|')}`,
-    query_digest: canonicalDigest({ seeds, country: req.country, language: req.language, sources: req.source_families }),
-    resource: 'ccc26:keyword_research',
-    parameters: { country: req.country, language: req.language, fit_filter: req.fit_filter, minimum_topic_fit: req.minimum_topic_fit ?? null },
-    dimensions: ['candidate_id', 'original_text', 'normalized_text', 'fit_band', 'brand_classification', 'canonical_intent', 'network'],
-    metrics: [{ name: 'monthly_search_volume', unit: 'count' }, { name: 'cpc', unit: 'major_currency' }, { name: 'competition', unit: 'index_0_100' }],
-    grain_keys: ['candidate_id'],
-    date_basis: null,
-    acquired_from: job.started_at ?? now,
-    acquired_to: now,
-    data_through: null,
-    cache: { hit: runSummaries.every((r) => r.reused), original_acquired_at: now },
-    collector_status: failedSeeds.length > 0 ? (runSummaries.length > 0 ? 'partial' : 'failed') : 'complete',
+  const saved = saveKeywordDataset(ws, {
+    group_id: jobId,
+    creator: 'ads_research',
+    source_mode,
+    provider: 'ccc26',
+    document: 'keywordResearchOperations',
+    raw: rawArt,
+    rows: allCandidates,
+    topics: seeds,
+    parameters: { country: req.country, language: req.language, sources: req.source_families, fit_filter: req.fit_filter, minimum_topic_fit: req.minimum_topic_fit ?? null },
+    status: failedSeeds.length > 0 ? (runSummaries.length > 0 ? 'partial' : 'failed') : 'complete',
     pages_fetched: runSummaries.length * 2,
-    cursor_exhausted: failedSeeds.length === 0,
-    imposed_limit: null,
-    rows_returned: allCandidates.length,
-    source_visibility: 'complete',
-    visibility_reasons: [],
-    reconciliation: null,
-    artifacts: [
-      { artifact_id: rawArt.artifact_id, role: 'raw', encoding: 'utf8-jsonl', digest: rawArt.digest, size_bytes: rawArt.size_bytes },
-      { artifact_id: normArt.artifact_id, role: 'normalized', encoding: 'utf8-jsonl', digest: normArt.digest, size_bytes: normArt.size_bytes },
-    ],
-    digest: normArt.digest,
-    source: { provider: 'ccc26', endpoint_or_document: 'keywordResearchOperations', acquired_at: now, source_mode, limitations: ['CCC keyword search volumes include Google Search Partners.'] },
-    versions: currentVersions('ccc26'),
-  };
-  ws.saveDataset(manifest, rawArt.artifact_id, normArt.artifact_id);
+    acquired_from: job.started_at ?? now,
+    reused: runSummaries.every((r) => r.reused),
+    limitations: ['CCC keyword search volumes include Google Search Partners.'],
+  });
 
   const jobState = failedSeeds.length > 0 ? (runSummaries.length > 0 ? 'partial' : 'failed') : 'completed';
   const resultData = {
-    dataset_id: datasetId,
+    dataset_id: saved.dataset_id,
     runs: runSummaries,
-    candidate_count: allCandidates.length,
-    unclassified_count: allCandidates.filter((c) => c.fit_band === null).length,
-    filtered_out_count: allCandidates.filter((c) => c.fit_band === 'filtered_out').length,
+    ...countKeywords(allCandidates),
     billable_credits_recorded: totalCredits,
     failed_seeds: failedSeeds,
     source_scope: { country: req.country, language: req.language, network: 'google_search_and_partners' },
   };
-  const outputRefs = [{ dataset_id: datasetId, artifact_id: normArt.artifact_id }];
+  const outputRefs = [{ dataset_id: saved.dataset_id, artifact_id: saved.artifact_id }];
   ws.jobs.updateJob(jobId, { state: jobState, completed_at: now, steps_completed: runSummaries.length, output_refs: outputRefs, payload: { ...job.payload, child_runs: childRuns }, result: resultData });
 
   return okEnvelope({

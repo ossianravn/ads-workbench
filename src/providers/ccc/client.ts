@@ -97,7 +97,8 @@ export function normalizeCccCandidate(params: {
     monthly_search_volume: candidate.search_volume !== null ? canonicalDecimal(candidate.search_volume) : null,
     cpc: candidate.cpc !== null ? canonicalDecimal(candidate.cpc) : null,
     competition: candidate.competition !== null ? canonicalDecimal(candidate.competition) : null,
-    currency: candidate.currency ?? null,
+    // CCC gives Google Ads prices in US dollars, whatever the country.
+    currency: candidate.currency ?? 'USD',
     country: run.country_name,
     language: run.language_code,
     location: null,

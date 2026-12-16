@@ -149,7 +149,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_research',
     title: 'Research keywords, opportunities, and experiments',
-    description: 'Run asynchronous CCC26 research preserving unclassified and filtered terms, or save opportunities and experiments.',
+    description: 'Look up keywords for seed topics, or save opportunities and experiments. Without a keyword source of its own the plugin answers needs_input with the ways to get real keywords: the steps and arguments for Creative Content Cloud\'s own connector, the account\'s searches, or a keyword file.',
     inputSchema: AdsResearchWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   });

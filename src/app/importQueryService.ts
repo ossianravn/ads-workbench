@@ -12,11 +12,13 @@ import { normalizeGoogleAdsRow } from '../providers/google-ads/normalize.ts';
 import { parseImportFile } from '../providers/import/parser.ts';
 import { currentVersions } from '../version.ts';
 import type { AppContext } from './context.ts';
+import { importKeywords } from './keywordImport.ts';
 
 /** Row counts at which reporting tools commonly cap an answer. An answer of exactly this size gets a warning. */
 const ROW_CAPS = new Set([50, 100, 200, 250, 500, 1000, 2000, 5000, 10000]);
 
 export async function handleImport(ctx: AppContext, input: AdsImportInput): Promise<ResultEnvelope<unknown>> {
+  if (input.kind === 'research') return importKeywords(ctx, input);
   const ws = ctx.requireWorkspace(input.workspace_id);
   const digest = canonicalDigest(input);
   const cached = ws.jobs.checkIdempotency<ResultEnvelope<unknown>>('ads_import', input.request_id, digest);

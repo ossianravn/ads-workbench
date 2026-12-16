@@ -175,7 +175,7 @@ export const EXTENSION_REGISTRY: ExtensionDescriptor[] = [
     operations: [{ id: 'context.connectors', mode: 'read' }],
     required_configuration: 'Optional context provider connectors',
     state: 'unavailable',
-    reason: 'Core v0.1 supports CCC26, paid-search evidence, and structured imports (EXT-08..10).',
+    reason: 'Core v0.1 supports Creative Content Cloud, paid-search evidence, keyword files and structured imports (EXT-08..10).',
   },
   {
     id: 'wider-mutations-data-manager',

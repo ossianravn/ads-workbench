@@ -138,6 +138,13 @@ export const AcceptedExceptionSchema = z.object({
   revisit_condition: z.string().optional(),
 }).strict();
 
+/** Where this business does its keyword research, so the same question is not asked every time. */
+export const KeywordResearchHomeSchema = z.object({
+  ccc_organization_id: z.number().int().positive(),
+  ccc_organization_name: z.string().min(1).optional(),
+  ccc_knowledge_base_document_id: z.number().int().positive().optional(),
+}).strict();
+
 export const AccountProfileBodySchema = z.object({
   account: AccountIdentitySchema.nullable(),
   business_unit: BusinessUnitSchema,
@@ -148,6 +155,7 @@ export const AccountProfileBodySchema = z.object({
   brand: BrandGuidanceSchema,
   landing_pages: z.array(LandingPageEntrySchema),
   exceptions: z.array(AcceptedExceptionSchema),
+  keyword_research: KeywordResearchHomeSchema.optional(),
 }).strict();
 
 export const CapabilityOperationSchema = z.object({

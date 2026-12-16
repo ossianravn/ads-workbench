@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { AppError } from '../../contracts/errors.ts';
 import { canonicalDecimal } from '../../domain/decimal.ts';
 import { normalizeGoogleAdsRow } from '../google-ads/normalize.ts';
+import { readImportText } from './readText.ts';
 
 export type DetectedFormat = 'csv' | 'jsonl' | 'json_array' | 'google_ads_search_json' | 'google_ads_search_stream_json';
 
@@ -123,8 +123,7 @@ export function parseImportFile(
     numeric_columns?: string[];
   } = {}
 ): ParsedImportResult {
-  const rawBuf = readFileSync(sourcePath);
-  const text = rawBuf.toString('utf8').replace(/^\uFEFF/, '');
+  const text = readImportText(sourcePath);
   const ext = extname(sourcePath).toLowerCase();
   const trimmed = text.trim();
 

@@ -37,6 +37,27 @@ function matchesFilter(row: Record<string, unknown>, filter: NonNullable<AdsQuer
   }
 }
 
+type Order = NonNullable<AdsQueryInput['order_by']>;
+
+/** Sorts by the given fields. A row without a value comes last whichever way the sort goes, so "most first" starts with the most. */
+function sortRows(rows: Record<string, unknown>[], order: Order): Record<string, unknown>[] {
+  const isNumber = (s: string) => /^-?\d+(?:\.\d+)?$/.test(s);
+  return [...rows].sort((a, b) => {
+    for (const ord of order) {
+      const av = a[ord.field] ?? null;
+      const bv = b[ord.field] ?? null;
+      if (av === bv) continue;
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      const as = String(av);
+      const bs = String(bv);
+      const cmp = isNumber(as) && isNumber(bs) ? decimalCompare(as, bs) : (as < bs ? -1 : as > bs ? 1 : 0);
+      if (cmp !== 0) return ord.direction === 'asc' ? cmp : -cmp;
+    }
+    return 0;
+  });
+}
+
 export function executeDatasetQuery(params: {
   workspaceId: string;
   manifest: DatasetManifest;
@@ -96,6 +117,7 @@ export function executeDatasetQuery(params: {
     ? rows.filter((row) => input.filters!.every((f) => matchesFilter(row, f)))
     : rows;
 
+  const order = input.order_by ?? [];
   let resultRows: Record<string, unknown>[];
   let columns: string[];
   const outputUnits: Record<string, string> = {};
@@ -158,34 +180,22 @@ export function executeDatasetQuery(params: {
       resultRows.push(out);
     }
     columns = [...groupFields, ...aggs.map((a) => a.as)];
+    for (const ord of order) {
+      if (!columns.includes(ord.field)) {
+        throw new AppError({ code: 'INVALID_INPUT', message: `Cannot order by '${ord.field}': a grouped answer holds only ${columns.join(', ')}.`, retryable: false, operation: 'ads_query' });
+      }
+    }
+    resultRows = sortRows(resultRows, order);
   } else {
+    for (const ord of order) checkField(ord.field);
     columns = input.select && input.select.length > 0 ? input.select : Array.from(knownFields);
     for (const col of columns) {
       if (unitsByField[col]) outputUnits[col] = unitsByField[col]!;
     }
-    resultRows = filtered.map((r) => {
+    resultRows = sortRows(filtered, order).map((r) => {
       const out: Record<string, unknown> = {};
       for (const col of columns) out[col] = r[col] ?? null;
       return out;
-    });
-  }
-
-  if (input.order_by && input.order_by.length > 0) {
-    resultRows = [...resultRows].sort((a, b) => {
-      for (const ord of input.order_by!) {
-        const av = a[ord.field];
-        const bv = b[ord.field];
-        if (av === bv) continue;
-        if (av === null || av === undefined) return ord.direction === 'asc' ? 1 : -1;
-        if (bv === null || bv === undefined) return ord.direction === 'asc' ? -1 : 1;
-        const as = String(av);
-        const bs = String(bv);
-        const cmp = /^-?\d+(?:\.\d+)?$/.test(as) && /^-?\d+(?:\.\d+)?$/.test(bs)
-          ? decimalCompare(as, bs)
-          : (as < bs ? -1 : as > bs ? 1 : 0);
-        if (cmp !== 0) return ord.direction === 'asc' ? cmp : -cmp;
-      }
-      return 0;
     });
   }
 
