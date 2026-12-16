@@ -77,6 +77,18 @@ test('T13: a draft that breaks the Search method hears about each rule, one that
     assert.match(after.findings[0]!.explanation, /campaign 'Gammel', ad group 'Priser'/);
     assert.deepEqual(after.not_checked, []);
 
+    // Moving that keyword: on in the new ad group, paused where it runs today. That is not having it twice.
+    const moves = await save('camp_moves', {
+      ...FOLLOWS,
+      campaigns: [campaign(), campaign({ entity_id: 'old', name: 'Gammel', existing_resource_name: 'customers/1112223334/campaigns/71', intended_status: 'ENABLED' })],
+      ad_groups: [...FOLLOWS.ad_groups, group('old_ag', 'Priser', { campaign_entity_id: 'old', existing_resource_name: 'customers/1112223334/adGroups/72', intended_status: 'ENABLED' })],
+      positive_keywords: [...FOLLOWS.positive_keywords, keyword('k3', 'old_ag', 'årsregnskab pris', 'EXACT', { existing_resource_name: 'customers/1112223334/adGroupCriteria/72~9', intended_status: 'PAUSED' })],
+    });
+    assert.deepEqual(rules(await check(moves)), []);
+    const moveDir = join(h.rootDir, 'moves');
+    await call('ads_campaign', { action: 'export', spec_ref: moves, export_profile_id: 'google-ads-editor-tsv-utf16le-v1', output_path: moveDir });
+    assert.match(readFileSync(join(moveDir, 'campaign-review.md'), 'utf8'), /## Campaign: Gammel\n\nAlready in the account\. The files leave its budget[\s\S]*Paused here: årsregnskab pris \(exact\)\./);
+
     const bad = await save('camp_bad', BREAKS);
     const broken = await check(bad);
     assert.deepEqual(rules(broken), ['METHOD_ADS_ALIKE', 'METHOD_AI_MAX', 'METHOD_ALREADY_IN_ACCOUNT', 'METHOD_BROAD', 'METHOD_KEYWORD_TWICE', 'METHOD_ONE_PAGE', 'METHOD_ONE_WORD_PHRASE', 'METHOD_THREE_ADS', 'METHOD_UNWANTED_SEARCH']);

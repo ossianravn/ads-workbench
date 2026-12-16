@@ -109,7 +109,7 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     for (const q of first.account_check!.queries) await bring(q, []);
     first = await judge(first, { new_ads: [{ ad_group_id: '101', angle: 'Prisen', reason: 'Mange spørger til prisen', headlines: ['Kend prisen på forhånd', 'Se hvad det koster', 'Book et møde'].map((text) => ({ text })), descriptions: ['Vi laver regnskabet, så du kan passe forretningen.', 'Ring og hør, hvad det koster for dig.'].map((text) => ({ text })) }] });
     assert.deepEqual(listed(first), ['1 pause_keyword regnskab', '2 pause_keyword revisor hjælp', '3 add_exact pris på årsregnskab', '4 block_exact regnskab kursus', '5 block_exact revisor elev løn', '6 block_exact gratis regnskabsprogram', '7 new_ad Prisen'], 'Signs Google refuses in a keyword are left out of it');
-    assert.deepEqual(first.changes[0]!.keyword, { match_type: 'PHRASE', becomes: null, keeps: null, others: { clicks: 800, cost: 12_000, conversions: 40 } }, 'What the rest of Search brings, to hold the keyword against');
+    assert.deepEqual(first.changes[0]!.keyword, { match_type: 'PHRASE', becomes: null, already_has: null, rest_of_search: { clicks: 800, cost: 12_000, conversions: 40, holds: 'everything else in the Search campaigns without brand' } }, 'What the rest of Search brings, to hold the keyword against');
 
     // The page before the answers: no block that is only needed if the keyword stays is counted.
     const page = await ok<Delivered>('ads_round', { action: 'page', round_ref: first.round_ref, language: 'da' });
@@ -117,6 +117,8 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     assert.match(html, /6 forslag til ugens runde/);
     assert.match(html, /40\s% af forbruget og 20\s% af konverteringerne/);
     assert.match(html, /Kun hvis “regnskab” beholdes/);
+    assert.match(html, /Har givet en konvertering/);
+    assert.equal(/<p class="eyebrow">([^<]+)/.exec(html)![1]!.replace('&amp;', '&'), demo.account!.name, 'The client\'s name from the profile, not the account number');
     assert.doesNotMatch(html, /<script|Siden sidste runde/);
     assert.deepEqual([page.answers.ask_first, page.files], [[1, 2, 5], []]);
 
@@ -142,6 +144,7 @@ test('T16: the user answers the weekly round by number, gets files for Editor, a
     const [columns, row] = rowsIn(done, '3-ads.tsv');
     assert.deepEqual(['Headline 1', 'Final URL', 'Status'].map((c) => row![columns!.indexOf(c)]), ['Kend prisen på forhånd', 'https://example.dk/regnskab', 'Enabled']);
     assert.deepEqual(done.by_hand.map((b) => [b.kind, b.pause_ad_id]), [['pause_ad', '1013']]);
+    assert.doesNotMatch(readFileSync(done.page_path, 'utf8'), /Har givet en konvertering/, 'Every one that had to be asked about has been answered');
     assert.match(readFileSync(done.page_path, 'utf8'), /5 ændringer godkendt[\s\S]*Sæt annonce 1013 \(“Velkommen til os”\) på pause/);
 
     // A week later the old clicks are still in the figures, but what was answered does not come back.

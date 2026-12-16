@@ -16,7 +16,7 @@ description: Run the weekly round of a Google Ads account's Search campaigns. So
 3. Start with `ads_round` (`action: "start"`). Name the account's keyword research in `keyword_datasets` if the workspace has any; it is remembered.
 4. Do what the answer asks for, in its order, and call `ads_round` (`action: "judge"`) after each:
    - `follow_up_check`: what became of last week's changes.
-   - `to_judge` and `keywords_to_judge`: which searches fit. Use `words` for what many searches share.
+   - `to_judge` and `keywords_to_judge`: which searches fit. Use `words` for what many searches share. A search that fits belongs where its intention is: give the `ad_group_id` when that is not the ad group that showed the ad. The client's own name belongs in a brand campaign.
    - `account_check`: which suggestions clash with keywords the account has.
    - `ads.ad_check`, then `new_ads` for every ad group in `ads.to_write`.
 5. Read the suggestions yourself before the user does. Put the ids of those that make no sense in `leave_out`.
@@ -29,7 +29,7 @@ description: Run the weekly round of a Google Ads account's Search campaigns. So
 These are the decisions with the most money in them, so give the user both sides:
 
 - **What it buys:** `spend_on` in `wide_keywords` and the worst searches. `not_seen` is money on searches outside the list. Say how much that is, and do not call it waste.
-- **What it brings:** its conversions, its share of them, and its cost per conversion against `keyword.others`.
+- **What it brings:** its conversions, its share of them, and its cost per conversion against `keyword.rest_of_search`: everything else on Search, with brand held against brand and the rest against the rest. Look at which searches the conversions came from. When they come from people who seem to want something else, hold them against a second conversion action that counts the same thing, if the account has one, and ask the user to look some of them up in the customer system before the keyword is paused or kept.
 
 When such a keyword brings many of the conversions at a normal price, pausing it can cost real customers. Say so, and suggest adding the good searches as keywords this week and pausing it in a later round.
 

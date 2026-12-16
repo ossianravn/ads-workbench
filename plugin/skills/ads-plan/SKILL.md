@@ -9,7 +9,7 @@ description: Plan a new Google Ads Search campaign or ad group, from the keyword
 
 1. Load the business profile (`ads_profile`) and the saved `opportunity` or `finding` records the plan builds on. Read [the Search method](references/search-method.md); it decides campaign type, match types, ad groups and ads.
 2. Check what the account already does for this demand: the searches people typed (`search_terms`), and whether an existing ad group covers the same intention. If one does, propose adding to it instead.
-3. Get the keywords through `ads-research`. Use the account's own searches and keyword research together when both exist: the first shows what converts, the second what is missing.
+3. Get the keywords through `ads-research`, and save the research in the workspace with `ads_research` instead of only reading it: then every keyword has its searches and price, also those far down the list, and the draft check and the weekly round can use them. Use the account's own searches and keyword research together when both exist: the first shows what converts, the second what is missing.
 4. Choose the keywords. For each one: does it fit what the client sells, which match type, which ad group, and why in one sentence (`reason`).
 5. Set budget and bidding:
    - Core Editor export supports average-daily Search budgets and `MANUAL_CPC`, `MAXIMIZE_CLICKS`, `MAXIMIZE_CONVERSIONS` (optional target CPA), and `MAXIMIZE_CONVERSION_VALUE` (optional target ROAS).

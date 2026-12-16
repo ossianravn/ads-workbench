@@ -1,6 +1,7 @@
 import type { Scope } from '../contracts/common.ts';
 import type { SnapshotBody } from '../contracts/evidence.ts';
 import type { KeywordEvidence } from '../contracts/planning.ts';
+import type { RoundPlace } from '../contracts/round.ts';
 import { containsPhrase, str, type Row } from '../domain/controlMath.ts';
 import { asksFor, compactAccountKeywordQueries, type KeywordQuestion } from '../domain/recipesMethod.ts';
 import { keywordKey, type AccountKeyword, type KeywordFact } from '../domain/searchMethod.ts';
@@ -62,6 +63,13 @@ export function lookUpAccountKeywords<Q extends KeywordQuestion>(ws: WorkspaceDb
     open = open.filter((q) => !settles(q));
   }
   return { found: [...found], unchecked: open };
+}
+
+/** The ad groups the account's keywords are in, from every answer to account_keywords since then: where a search can be given a home. */
+export function accountAdGroups(ws: WorkspaceDb, customerId: string, since: string): RoundPlace[] {
+  const answers = newestFirst(ws, 'account_keywords').filter((ds) => ds.created_at >= since && ws.records.getRevision<SnapshotBody>('snapshot', ds.snapshot_id)?.body.scope.customer_id === customerId);
+  const places = answers.flatMap((ds) => rowsOf(ws, ds)).map((r): RoundPlace => ({ campaign_id: str(r['campaign.id']), campaign: str(r['campaign.name']), ad_group_id: str(r['ad_group.id']), ad_group: str(r['ad_group.name']) }));
+  return [...new Map(places.map((p) => [p.ad_group_id, p])).values()];
 }
 
 /**

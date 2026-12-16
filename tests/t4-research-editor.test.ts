@@ -188,13 +188,13 @@ test('T4: Async CCC reuse, null/filtered candidates, Danish/double-width RSA val
       spec_ref: { id: specId, revision: 1 },
       validation_scope: 'complete',
     });
-    const byLayer = (val1.data as { findings_by_layer: Record<string, ValidationFinding[]> }).findings_by_layer;
-    assert.ok(byLayer.structure!.some((f) => f.rule_id === 'RSA_HEADLINE_LEN'), 'Double-width overflow is a structure error');
-    assert.ok(byLayer.claims!.some((f) => f.rule_id === 'CLAIM_PROOF_REQUIRED'), 'Unbacked 100% garanti is a claims review');
-    assert.ok(byLayer.client_editorial!.some((f) => f.rule_id === 'BRAND_AVOIDED_TERM'), 'Avoided term billigst is client_editorial suggestion');
+    const found = (layer: string, rule: string) => (val1.data as { findings: ValidationFinding[] }).findings.some((f) => f.layer === layer && f.rule_id === rule);
+    assert.ok(found('structure', 'RSA_HEADLINE_LEN'), 'Double-width overflow is a structure error');
+    assert.ok(found('claims', 'CLAIM_PROOF_REQUIRED'), 'Unbacked 100% garanti is a claims review');
+    assert.ok(found('client_editorial', 'BRAND_AVOIDED_TERM'), 'Avoided term billigst is client_editorial suggestion');
 
     // Fix structure error in rev 2, export UTF-16LE BOM TSV, and reconcile delivery observations
-    const specBody = (saveSpec.data as { spec: { body: Record<string, unknown> } }).spec.body as {
+    const specBody = structuredClone(h.ctx.requireWorkspace(h.workspaceId).records.getRevision('campaign', specId)!.body) as {
       entities: { rsas: Array<{ headlines: Array<{ text: string; pin_position: number | null; claim_ids: string[] }> }> };
     };
     specBody.entities.rsas[0]!.headlines[2]!.text = 'Book uforpligtende møde';

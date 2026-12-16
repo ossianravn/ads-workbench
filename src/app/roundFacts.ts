@@ -13,7 +13,7 @@ import { sortIntoPiles, type Opportunity, type Piles } from '../domain/roundPile
 import { enoughToActOn, fitLookup, groupByWords, readKeywords, readSearches, sumFigures, type RoundSearch, type RunningKeyword, type WordGroup } from '../domain/roundSearches.ts';
 import { keywordKey, type AccountKeyword } from '../domain/searchMethod.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
-import { askForAccountKeywords, lookUpAccountKeywords } from './accountKeywords.ts';
+import { accountAdGroups, askForAccountKeywords, lookUpAccountKeywords } from './accountKeywords.ts';
 import type { AppContext } from './context.ts';
 import { KEYWORD_RECIPE } from './keywordDataset.ts';
 import { viewAds, type AdsView } from './roundAdFacts.ts';
@@ -152,10 +152,7 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
   const researches = roundResearches(ws, round.keyword_datasets);
   const opportunities = readOpportunities(ws, facts.searches, round.keyword_datasets);
   if (round.keyword_datasets.length === 0) facts.limitations.push('No keyword research is named for this account, so good searches it does not show ads on are not looked for.');
-  const sort = (accountKeywords: AccountKeyword[]) => {
-    for (const { campaign_id, campaign, ad_group_id, ad_group } of accountKeywords) facts.adGroups.set(ad_group_id, { campaign_id, campaign, ad_group_id, ad_group });
-    return sortIntoPiles({ ...facts, opportunities, accountKeywords: [...accountKeywords, ...onTheirWay], fitOf, silent, stopped: alreadyStopped(settled) });
-  };
+  const sort = (accountKeywords: AccountKeyword[]) => sortIntoPiles({ ...facts, opportunities, accountKeywords: [...accountKeywords, ...onTheirWay], fitOf, silent, stopped: alreadyStopped(settled) });
   const asks = (p: Piles): KeywordQuestion[] => [
     ...p.changes.flatMap((c): KeywordQuestion[] => (c.kind === 'block_phrase' ? [{ words: c.text, campaign_ids: c.places.map((place) => place.campaign_id) }] : c.kind === 'block_exact' ? [] : [c.text])),
     ...p.homeless.map((o) => o.keyword),
@@ -165,12 +162,13 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
   // Keywords change from week to week, so an answer from before this round's figures does not count.
   const { customer_id: customerId } = snap.body.scope;
   const since = snap.body.started_at;
+  for (const place of accountAdGroups(ws, customerId, since)) if (!facts.adGroups.has(place.ad_group_id)) facts.adGroups.set(place.ad_group_id, place);
   const first = sort([]);
   const piles = sort(lookUpAccountKeywords(ws, customerId, asks(first), since).found);
   const { unchecked } = lookUpAccountKeywords(ws, customerId, asks(piles), since);
 
   const unknown = [...new Set(round.judgments.flatMap((j) => (j.fits && j.ad_group_id && !facts.adGroups.has(j.ad_group_id) ? [j.ad_group_id] : [])))];
-  if (unknown.length > 0) facts.limitations.push(`No ad group ${unknown.join(', ')} turned up among the account's searches and keywords in this round, so those searches are put where the ad was shown. Use an id from ad_groups.`);
+  if (unknown.length > 0) facts.limitations.push(`No ad group ${unknown.join(', ')} turned up among the account's searches and keywords in this round, so those searches are put where the ad was shown. Use an id from ad_groups, or import an answer to account_keywords that holds the ad group.`);
 
   const costOf = (fits: boolean | null) => sumFigures(facts.searches.filter((s) => (fitOf(s.search)?.fits ?? null) === fits)).cost;
   const to_judge = facts.searches.filter((s) => fitOf(s.search) === null).sort((a, b) => Number(enoughToActOn(b)) - Number(enoughToActOn(a)) || b.conversions - a.conversions || b.cost - a.cost);

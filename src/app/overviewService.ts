@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type { RecordEnvelope } from '../contracts/common.ts';
 import type { SnapshotBody } from '../contracts/evidence.ts';
 import { AppError, okEnvelope, type ResultEnvelope } from '../contracts/errors.ts';
+import type { AccountProfileBody } from '../contracts/profile.ts';
 import type { AdsOverviewInput } from '../contracts/mcpOverview.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
 import { overviewCharts } from '../domain/overviewCharts.ts';
@@ -30,7 +31,9 @@ export function accountOnPage(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody
       operation,
     });
   }
-  return { name: given.account_name ?? account?.name ?? snap.body.scope.customer_id, currency };
+  // Another tool's answers carry no account name, but the profile made for the client does.
+  const saved = ws.records.listHeads<AccountProfileBody>({ kind: 'profile' }).items.find((p) => p.body.account?.customer_id === snap.body.scope.customer_id);
+  return { name: given.account_name ?? account?.name ?? saved?.body.account?.name ?? snap.body.scope.customer_id, currency };
 }
 
 /** Computes the overview of one snapshot, draws it as a page in the workspace and returns the figures behind it. */

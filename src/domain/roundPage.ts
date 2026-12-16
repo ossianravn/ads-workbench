@@ -51,18 +51,20 @@ function parts(input: RoundPageInput) {
   // A search the business profile calls unwanted has no reason of its own, only the words that settled it.
   const reason = (c: RoundChange): string => c.reason.replace(/^"(.+)"$/, (_, unwanted: string) => t.unwanted(unwanted));
   const answer = (a: AnsweredChange): string => `<span class="verdict ${MARKS[a.state]}">${esc(t.states[a.state])}</span>${small(a.reason ?? '')}`;
+  /** What the user has to settle before saying yes. A yes by number settles it. */
+  const flag = (a: AnsweredChange, said: string): string => (a.change.ask_first && (a.state === 'open' || a.state === 'waits') ? `<span class="flag">${esc(said)}</span>` : '');
   const figures = (f: Figures): string[] => [esc(count(f.clicks)), esc(money(f.cost)), esc(count(f.conversions))];
   const FIGURES: Column[] = [{ head: t.clicks, number: true, hide: 'result' }, { head: t.spend, number: true }, { head: t.conversions, number: true }];
 
   /** A table of suggestions: number, what and where, its figures, and the answer once there is one. */
-  const numbered = (head: string, list: AnsweredChange[], columns: Column[], cells: (c: RoundChange) => string[], under: (c: RoundChange) => string): string =>
+  const numbered = (head: string, list: AnsweredChange[], columns: Column[], cells: (c: RoundChange) => string[], under: (c: RoundChange, a: AnsweredChange) => string): string =>
     table(
       [{ head: '' }, { head }, { head: t.where, hide: 'wide-only' }, ...columns, ...(showAnswers ? [{ head: t.answer }] : [])],
-      list.map((a) => [nr(a), `${under(a.change)}${small(where(a.change), ' at-narrow')}`, esc(where(a.change)), ...cells(a.change), ...(showAnswers ? [answer(a)] : [])])
+      list.map((a) => [nr(a), `${under(a.change, a)}${small(where(a.change), ' at-narrow')}`, esc(where(a.change)), ...cells(a.change), ...(showAnswers ? [answer(a)] : [])])
     );
   const searches = (head: string, list: AnsweredChange[]): string =>
-    numbered(head, list, FIGURES, (c) => figures(c.figures), (c) =>
-      `${named(c)}${small(reason(c))}${c.searches.length > 0 ? small(`${t.covers(c.searches.length)} ${c.searches.slice(0, 5).join(', ')}${c.searches.length > 5 ? ' …' : ''}`) : ''}${c.ask_first ? `<span class="flag">${esc(t.has_converted)}</span>` : ''}`);
+    numbered(head, list, FIGURES, (c) => figures(c.figures), (c, a) =>
+      `${named(c)}${small(reason(c))}${c.searches.length > 0 ? small(`${t.covers(c.searches.length)} ${c.searches.slice(0, 5).join(', ')}${c.searches.length > 5 ? ' …' : ''}`) : ''}${flag(a, t.has_converted)}`);
 
   const wideItem = (a: AnsweredChange): string => {
     const c = a.change;
@@ -89,7 +91,7 @@ ${c.searches.length > 0 ? `<p class="quiet">${esc(`${t.for_example} ${c.searches
     const old = ad.replaces;
     const instead = old ? `${t.replaces} ${old.headlines.length > 0 ? `“${old.headlines.slice(0, 3).join(' – ')}”` : old.ad_id}. ${t.ad_why[old.why]}: ${money(old.figures.cost)}, ${converted(old.figures.conversions)}` : t.next_to;
     return `<article class="item"><h3>${nr(a)} ${esc(c.text)}</h3>
-<p class="quiet">${esc(where(c))}</p><p>${esc(c.reason)}</p><p class="quiet">${esc(instead)}</p>${c.ask_first ? `<p class="flag">${esc(t.no_proof)}</p>` : ''}${showAnswers ? `<p>${answer(a)}</p>` : ''}
+<p class="quiet">${esc(where(c))}</p><p>${esc(c.reason)}</p><p class="quiet">${esc(instead)}</p>${flag(a, t.no_proof)}${showAnswers ? `<p>${answer(a)}</p>` : ''}
 <div class="ad"><p class="url">${esc(`${url.host.replace(/^www\./, '')}${path ? `/${path}` : url.pathname === '/' ? '' : url.pathname}`)}</p><p class="title">${esc(ad.headlines.slice(0, 3).map((l) => l.text).join(' – '))}</p><p class="body">${esc(ad.descriptions.slice(0, 2).map((l) => l.text).join(' '))}</p></div>
 <div class="pair">${lines(t.headlines, ad.headlines.slice(3))}${lines(t.descriptions, ad.descriptions.slice(2))}</div></article>`;
   };

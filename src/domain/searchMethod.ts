@@ -46,6 +46,9 @@ export interface MethodReview {
   not_checked: string[];
 }
 
+/** A keyword that runs today and is on its way out, for instance because the draft moves it to another ad group. */
+export const isPausedByDraft = (kw: CampaignSpecBody['entities']['positive_keywords'][number]): boolean => kw.existing_resource_name !== undefined && kw.intended_status === 'PAUSED';
+
 /** How many headlines two ads share, when that is more than half of the shorter list. Comparing such ads teaches little. */
 export function sharedHeadlines(a: string[], b: string[]): number | null {
   const [own, texts] = [new Set(a.map(keywordKey)), new Set(b.map(keywordKey))];
@@ -100,8 +103,11 @@ export function reviewAgainstMethod(params: {
   }
 
   const unwanted = [...new Set(profile.offers.flatMap((o) => o.excluded_demand))].filter((s) => whyNotASearch(s) === null);
+  const leaving = keywords.filter(isPausedByDraft);
+  const leaves = (a: AccountKeyword): boolean => leaving.some((kw) => kw.existing_resource_name!.includes(`/${a.ad_group_id}~`) && keywordKey(kw.text) === keywordKey(a.text) && kw.match_type === a.match_type);
   const inDraft = new Map<string, string>();
   for (const kw of keywords) {
+    if (leaving.includes(kw)) continue;
     const group = groupOf.get(kw.ad_group_entity_id);
     const parents = group ? [group.entity_id, group.campaign_entity_id] : [];
     const one = wordCount(kw.text) === 1;
@@ -122,7 +128,7 @@ export function reviewAgainstMethod(params: {
     } else {
       inDraft.set(key, group?.name ?? kw.ad_group_entity_id);
     }
-    const there = kw.existing_resource_name ? undefined : params.accountKeywords.find((a) => keywordKey(a.text) === keywordKey(kw.text) && a.match_type === kw.match_type);
+    const there = kw.existing_resource_name ? undefined : params.accountKeywords.find((a) => keywordKey(a.text) === keywordKey(kw.text) && a.match_type === kw.match_type && !leaves(a));
     if (there) {
       add('METHOD_ALREADY_IN_ACCOUNT', kw.entity_id, parents, 'text', `'${kw.text}' is already an active ${kw.match_type.toLowerCase()} keyword in the account, in campaign '${there.campaign}', ad group '${there.ad_group}'.`, 'Leave it out here, or move it on purpose and pause the old one.');
     }

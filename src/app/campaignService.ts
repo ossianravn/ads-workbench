@@ -39,7 +39,7 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         request_id: input.request_id,
         summary: `Saved CampaignSpec ${saved.envelope.id} rev ${saved.envelope.revision} ('${saved.envelope.body.name}').`,
         source_modes: [saved.envelope.source_mode],
-        data: { id: saved.envelope.id, revision: saved.envelope.revision, digest: saved.digest, spec: saved.envelope },
+        data: { id: saved.envelope.id, revision: saved.envelope.revision, digest: saved.digest },
         refs: [{ record_id: saved.envelope.id, revision: saved.envelope.revision }],
         next_actions: [{ action: 'ads_campaign(validate)', reason: 'Check the draft against the Search method, and its ads for structure, claims, commercial fit and editorial rules, before export.', related_id: saved.envelope.id }],
       });
@@ -78,7 +78,6 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
           spec_ref: { id: specRec.id, revision: specRec.revision },
           has_blocking_errors: val.has_blocking_errors,
           findings,
-          findings_by_layer: byLayer,
           supported_export_entity_ids: val.supported_export_entity_ids,
           unsupported_export_notes: val.unsupported_export_notes,
           ...(draft ? { overruled: draft.method.overruled, not_checked: draft.method.not_checked, keywords: draft.keywords.slice(0, MOST_KEYWORDS) } : {}),
@@ -111,7 +110,7 @@ export async function handleCampaign(ctx: AppContext, input: AdsCampaignInput): 
         });
       }
       const draft = reviewDraft(ctx, ws, specRec, profRec);
-      const reviewText = renderCampaignReview(specRec.body, draft.keywords, draft.method);
+      const reviewText = renderCampaignReview(specRec.body, draft.keywords, draft.method, input.entity_ids);
 
       const deliveryId = `dlv_${randomUUID().slice(0, 12)}`;
       const built = buildEditorExportFiles({

@@ -122,10 +122,10 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
 
     // The one-word phrase keyword is the problem, so its searches need a block only if it is kept.
     const wide = one(judged, `wide:${YEAR}:phrase:regnskab`);
-    assert.deepEqual([wide.ask_first, wide.keyword, wide.figures.cost], [true, { match_type: 'PHRASE', becomes: null, keeps: null, others: null }, 5000], 'Fewer clicks in the campaign than in the keyword: nothing to hold it against');
+    assert.deepEqual([wide.ask_first, wide.keyword, wide.figures.cost], [true, { match_type: 'PHRASE', becomes: null, already_has: null, rest_of_search: null }, 5000], 'Fewer clicks in the campaign than in the keyword: nothing to hold it against');
     assert.equal(one(judged, 'block:regnskab kursus').only_if_kept, wide.id);
     assert.equal(one(judged, 'block:regnskab kursus').ask_first, true, 'It has brought a conversion');
-    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE', keeps: null, others: { clicks: 120, cost: 8000, conversions: 7 } });
+    assert.deepEqual(one(judged, `wide:${BOOKS}:broad:bogføring hjælp`).keyword, { match_type: 'BROAD', becomes: 'PHRASE', already_has: null, rest_of_search: { clicks: 120, cost: 8000, conversions: 7, holds: 'everything else in the Search campaigns without brand' } });
     assert.deepEqual(judged.wide_keywords[0]!.spend_on, { fits: 480, does_not_fit: 1740, not_judged: 0, not_seen: 2780 });
     const block = one(judged, 'block_phrase:studiejob');
     assert.deepEqual([block.kind, block.figures.cost, block.only_if_kept], ['block_phrase', 450, undefined]);
@@ -135,9 +135,10 @@ test('T14: the weekly round adds, blocks and narrows by what people searched for
     assert.match(plain!.query, /årsregnskab aps pris/);
     assert.match(words!.query, /campaign\.id IN \(11\).*\(\.\*studiejob\.\*\)/);
     const own = (text: string, type: string, group: string) => ({ ...place(group), 'campaign.name': 'x', 'adGroupCriterion.keyword.text': text, 'adGroupCriterion.keyword.matchType': type });
-    await ok('ads_import', { ...plain!.import, source_path: save('own', [own('Årsregnskab ApS pris', 'EXACT', LOCAL)]) });
+    await ok('ads_import', { ...plain!.import, source_path: save('own', [own('Årsregnskab ApS pris', 'EXACT', LOCAL), { ...own('nordisk bogholder', 'EXACT', BOOKS), 'campaign.id': '22', 'campaign.name': 'Eget navn', 'adGroup.id': '900', 'adGroup.name': 'Navnet' }]) });
     await ok('ads_import', { ...words!.import, source_path: save('own', [own('studiejob revision', 'EXACT', BOOKS)]) });
-    const final = await round({ action: 'judge', round_ref: judged.round_ref, leave_out: ['phrase:ekstern bogholder'] });
+    const final = await round({ action: 'judge', round_ref: judged.round_ref, leave_out: ['phrase:ekstern bogholder'], judgments: [{ search: 'ekstern bogholder pris', fits: true, reason: 'Leder efter os', ad_group_id: '900' }] });
+    assert.deepEqual(one(final, 'exact:ekstern bogholder pris').places, [{ campaign: 'Eget navn', ad_group: 'Navnet' }], 'A search can go to an ad group the round itself has no figures for');
     assert.equal(final.account_check, undefined);
     assert.ok(!ids(final).includes('exact:årsregnskab aps pris'), 'The account has it already');
     assert.ok(!ids(final).includes('phrase:ekstern bogholder'));

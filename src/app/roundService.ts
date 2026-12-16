@@ -6,6 +6,7 @@ import type { AccountProfileBody } from '../contracts/profile.ts';
 import type { AdsRoundInput, Figures, RoundBody } from '../contracts/round.ts';
 import { canonicalDigest } from '../domain/canonical.ts';
 import { carryOver, withAnswers } from '../domain/roundAnswers.ts';
+import { namesBrand } from '../domain/overviewFacts.ts';
 import { enoughToActOn, mergeJudgments } from '../domain/roundSearches.ts';
 import type { Shown } from '../domain/roundAds.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
@@ -16,6 +17,7 @@ import { MOST_WIDE, viewRound, type RoundView } from './roundFacts.ts';
 
 /** More in one answer only fills the conversation; the rest comes with the next call. */
 const MOST_TO_JUDGE = 150;
+const MOST_AD_GROUPS = 60;
 
 const cents = (n: number): number => Math.round(n * 100) / 100;
 const figures = (f: Figures): Figures => ({ clicks: f.clicks, cost: cents(f.cost), conversions: cents(f.conversions) });
@@ -49,6 +51,26 @@ function adsOf(ads: AdsView): Record<string, unknown> {
   };
 }
 
+/**
+ * The suggestions with what the host needs to judge them and to talk about them. A whole round has to fit in a
+ * conversation, so ids the page does not show are left out, and so are the texts of ads the host wrote itself.
+ */
+function changesOf(view: RoundView, answers: RoundBody['answers']): Array<Record<string, unknown>> {
+  return withAnswers(view.changes, answers).map(({ number, change, state }) => {
+    const { searches, reason, places, keyword, ad, figures: f, ...rest } = change;
+    return {
+      number, ...rest, figures: figures(f),
+      ...(reason ? { reason } : {}),
+      // A block is put on the campaign. One that waits for a keyword goes where that keyword is.
+      ...(change.only_if_kept ? {} : { places: places.map(({ campaign, ad_group }) => (change.kind.startsWith('block') ? { campaign } : { campaign, ad_group })) }),
+      ...(searches.length > 0 ? { searches: searches.slice(0, 5), searches_in_all: searches.length } : {}),
+      ...(keyword ? { keyword: { match_type: keyword.match_type, becomes: keyword.becomes, already_has: keyword.keeps, rest_of_search: keyword.others && { ...figures(keyword.others), holds: namesBrand(places[0]!.campaign) ? 'everything else in the Search campaigns on the own brand' : 'everything else in the Search campaigns without brand' } } } : {}),
+      ...(ad ? { ad: { final_url: ad.final_url, replaces: ad.replaces } } : {}),
+      ...(answers.length > 0 ? { answer: state } : {}),
+    };
+  });
+}
+
 /** What the host needs for the next step: what is left to judge, and what the judgments so far lead to. */
 function dataOf(round: RecordEnvelope<RoundBody>, view: RoundView): Record<string, unknown> {
   const { facts } = view;
@@ -66,7 +88,7 @@ function dataOf(round: RecordEnvelope<RoundBody>, view: RoundView): Record<strin
     },
     keywords_to_judge: view.keywords_to_judge,
     shared_words: view.shared_words.slice(0, 30).map((g) => ({ words: g.words, searches: g.searches.length, ...figures(g), examples: g.searches.slice(0, 4).map((s) => s.search) })),
-    changes: withAnswers(view.changes, round.body.answers).map(({ number, change, state }) => ({ number, ...change, figures: figures(change.figures), ...(change.keyword ? { keyword: { ...change.keyword, others: change.keyword.others && figures(change.keyword.others) } } : {}), ...(round.body.answers.length > 0 ? { answer: state } : {}) })),
+    changes: changesOf(view, round.body.answers),
     ...(view.follow_up.changes.length > 0 ? { since_last_round: view.follow_up.changes.map((f) => ({ change: f.change.text, kind: f.change.kind, place: f.change.places[0]!.ad_group || f.change.places[0]!.campaign, answered_on: f.answered_on, in_the_account: f.live, since: f.since && figures(f.since), ...(f.old_ad_runs ? { old_ad_still_active: f.change.ad!.replaces!.ad_id } : {}) })) } : {}),
     ...(view.follow_up.check ? { follow_up_check: view.follow_up.check } : {}),
     ...(round.body.declined.some((d) => d.reason) ? { declined_before: round.body.declined.filter((d) => d.reason).slice(-30).map((d) => ({ change: d.text, reason: d.reason })) } : {}),
@@ -77,7 +99,7 @@ function dataOf(round: RecordEnvelope<RoundBody>, view: RoundView): Record<strin
     keyword_research: view.researches,
     watching: view.watch.length,
     ads: adsOf(view.ads),
-    ad_groups: [...facts.adGroups.values()].slice(0, 60),
+    ad_groups: [...facts.adGroups.values()].slice(0, MOST_AD_GROUPS).map((g) => [g.ad_group_id, g.campaign, g.ad_group]),
     not_checked: view.not_checked,
     ...(view.account_check ? { account_check: view.account_check } : {}),
   };
