@@ -18,10 +18,17 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 
 | Keyword | Match type |
 | --- | --- |
-| A search that clearly comes from a customer | Exact |
+| Two or more words that say what the customer wants, in a new campaign | Phrase to start with, then exact (see below) |
+| A search the account has seen come from a customer | Exact |
 | Two or more words that many good searches share | Phrase |
 | One general word ("home", "accountant" when the client only does audits) | Exact, or leave it out |
 | Broad | Only when the user asks for it |
+
+### A new campaign starts on phrase match
+
+- Its keywords start as phrase, so the campaign shows what its customers really type. Those searches are the client's own, counted one by one, where keyword research gives rounded figures for groups of searches.
+- The weekly round reads them: a search from the campaign's people becomes an exact keyword, and one from other people is blocked.
+- The plan sets a date for the move to exact as a follow-up, usually four to six weeks in: when two rounds in a row have brought few new searches. The phrase keywords whose good searches are now exact keywords are paused then, and one that still finds new customers at a fair price stays.
 
 - Google shows a phrase keyword on every search that includes its meaning, not only its words. A general word as phrase therefore buys a whole market, most of it people who want something else.
 - Some languages write a whole service as one word (Danish `tandlæge`, German `Steuerberater`). If the word by itself says what the customer wants to buy, it can be a phrase keyword: save that as the reason.
@@ -29,6 +36,13 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 - Leave out keywords the account already has. Reuse an ad group that already covers the same intention instead of adding one next to it.
 - A new campaign starts with negative keywords: the account's lists that fit it, the profile's unwanted searches, and what keyword research filtered out (competitors' names, wrong places, jobs, free). Use the whole search as people type it, since negative keywords in a draft are exact.
 - Say openly that Google recommends broad match with automatic bidding, and that this method goes the other way on purpose: every new search is looked at before money is put behind it.
+
+## Bidding
+
+- A new campaign starts on manual CPC. Each keyword gets a starting bid from what the account pays per click on the same searches today, or from keyword research where the account has no clicks.
+- Bids are reviewed on set dates, each a follow-up in the plan: first after two weeks, then every month. A keyword that brings conversions at or under the target and loses impressions to rank gets a higher bid; one that costs more than its conversions are worth gets a lower one.
+- Say which bid strategy and target the account uses today. Google recommends automatic bidding, and this method keeps the bid in the client's hands while a campaign is new and has few conversions for Google to learn from.
+- Automatic bidding is the user's choice. Then name the strategy, the target, and how many conversions a month it has to learn from.
 
 ## Ad groups and ads
 

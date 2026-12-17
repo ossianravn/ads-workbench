@@ -55,6 +55,8 @@ Every finding names the figures it rests on. Where the data is missing, the find
 Most tools leave the choices to Google. Ads Workbench follows [a method of its own](plugin/shared/search-method.md):
 
 - **Start narrow.** It proposes exact and phrase keywords, and no broad ones. Google recommends broad match with automatic bidding; Ads Workbench goes the other way so that you see each new search before you put money behind it.
+- **A new campaign learns from its own searches.** Its keywords start as phrase, the weekly round turns the searches that fit into exact keywords, and the plan sets the date for moving to exact.
+- **You set the bids.** A new campaign starts on manual bids from what the account already pays per click, reviewed on dates the plan sets. Automatic bidding is yours to choose.
 - **One thing per ad group.** One intention, one page that answers it, and three ads that try different angles.
 - **AI Max stays off.** Google turns it on by default in new campaigns.
 - **A little every week.** The searches that bring customers become keywords, the ones that do not fit are blocked, and the weakest ad is replaced.
