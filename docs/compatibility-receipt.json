@@ -45,9 +45,13 @@
         { "id": "overview_conversation_check", "status": "passed", "evidence": "2026-12-15, the same way: an overview of the built-in example, whole and narrowed to Search, and of one real account, read-only through a separate connector. The assistant chose the tool calls, and spend, clicks, counted conversions and changes matched a separate fetch." },
         { "id": "weekly_round_conversation_check", "status": "passed", "evidence": "2026-12-16, the same way, on one real account, read-only through a separate connector: the assistant chose the ads-round skill and every tool call, and the answers given by number came out right in the files for Google Ads Editor. The follow-up round a week later was run by a program only." },
         { "id": "campaign_conversation_check", "status": "passed", "evidence": "2026-12-16, the same way: a Search campaign proposed from a finished CCC research and the account's searches, then saved, checked and exported for Google Ads Editor. Not imported into Editor." },
+        { "id": "local_marketplace_install", "status": "passed", "evidence": "2026-12-17, Claude Code 2.1.348, empty CLAUDE_CONFIG_DIR: `claude plugin marketplace add <repo>` then `claude plugin install ads-workbench@ads-workbench-development` installs at user scope. `claude plugin list` shows the plugin read in place from dist/claude/ads-workbench, and `claude mcp list` shows its stdio server with CLAUDE_PLUGIN_ROOT and CLAUDE_PLUGIN_DATA expanded. No conversation was held with the installed plugin." },
         { "id": "interactive_conversation_check", "status": "not_run", "evidence": "Pending: a person in an interactive session, with permission prompts, terminal approval and applying the plan" }
       ],
-      "known_limitations": ["Claude Desktop Cowork and Claude Desktop chat interactive surface checks remain pending."]
+      "known_limitations": [
+        "The Claude desktop app's local Code sessions share the Claude Code installation according to Anthropic's documentation; no session has been run there.",
+        "Claude Desktop Cowork and Claude Desktop chat interactive surface checks remain pending."
+      ]
     },
     {
       "host": "antigravity",

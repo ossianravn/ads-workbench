@@ -1,0 +1,13 @@
+{
+  "name": "ads-workbench-development",
+  "owner": {
+    "name": "ossianravn"
+  },
+  "plugins": [
+    {
+      "name": "ads-workbench",
+      "source": "./dist/claude/ads-workbench",
+      "description": "Research, audit, plan and improve Google Ads using business context, account evidence and saved outcomes."
+    }
+  ]
+}

@@ -19,7 +19,7 @@ Ads Workbench is a free add-on for an AI assistant. You ask about your Google Ad
 
 It is made for people responsible for Google Ads results, in a company or at an agency. An overview covers every campaign type. Reviews, new campaigns and changes cover Search campaigns today, including those that use AI Max, the Google setting that lets Google show your ads on more searches than your keywords cover.
 
-It runs in three assistants: **Claude Code** from Anthropic, **Codex** from OpenAI and **Antigravity** from Google. These are the assistants that are installed on your own computer and can work with files and programs there. The chat versions in a web browser, such as ChatGPT or Gemini on the web, cannot run it.
+It runs in three assistants: **Claude Code** from Anthropic, **Codex** from OpenAI and **Antigravity** from Google. Claude Code is also the Code tab of the Claude desktop app, so it runs there too. These are the assistants that are installed on your own computer and can work with files and programs there. The chat versions in a web browser, such as ChatGPT or Gemini on the web, cannot run it.
 
 > **This is an early version.** An assistant has reviewed one real campaign with it in a chat, and drawn an overview of one real account. It comes with a made-up example company to try it on. [What works today](#what-works-today) has the details.
 
@@ -93,7 +93,7 @@ Version 0.1 is an early release.
 | Part | Where it stands |
 | --- | --- |
 | The built-in example company | Works when automated tests run it from review to follow-up. |
-| The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex or Antigravity, so expect rough edges there. |
+| The three AI assistants | Installs and starts in Claude Code and Codex, and passes Antigravity's check of the add-on. In Claude Code, it has held a conversation about the example company: the review, a plan to block two searches, and follow-up questions, with figures that matched the example's data. Nobody has yet held one in Codex, in Antigravity or in the Claude desktop app, so expect rough edges there. |
 | The overview page | Works in Claude Code on the example company and on one real account, where the spend, clicks and conversions matched a separate check. The real account ran Search and Demand Gen; other campaign types have not been tried on real data. |
 | The weekly round | Works on the example company and on one real account, read through a separate connector: an assistant in Claude Code ran it by itself, from the searches to the files for Google Ads Editor. The suggestions have not been carried out in a real account yet. Bid suggestions are tested on made-up figures only: no real account with a campaign on manual bids has been read. Ads in small ad groups are compared only when the whole account is read through a Google Ads connection or imported files. |
 | Your own exported reports | Built, but it misreads some reports the way Google Ads exports them: title rows, total rows, and numbers written with a decimal comma. Not ready to base decisions on. |
@@ -119,11 +119,14 @@ npm run build
 
 **2. Add it to your assistant**
 
-Claude Code, each time you start it:
+Claude Code and the Claude desktop app, once:
 
 ```bash
-claude --plugin-dir /path/to/ads-workbench/dist/claude/ads-workbench
+claude plugin marketplace add /path/to/ads-workbench
+claude plugin install ads-workbench@ads-workbench-development
 ```
+
+The two share what is installed, so these lines cover both. In the desktop app, Ads Workbench is there in a local session in the **Code** tab; the Chat and Cowork tabs keep their own add-ons and do not get it. If your command window does not know `claude`, install [Claude Code](https://claude.com/claude-code) first. Claude reads Ads Workbench from the folder you built, so leave that folder where it is.
 
 Codex, once:
 
@@ -156,7 +159,7 @@ npm install
 npm run build
 ```
 
-Codex and Antigravity keep their own copy, so run the `codex plugin add` or `agy plugin install` line from step 2 again. Then start a new conversation.
+Claude Code and the Claude desktop app read the folder you just rebuilt, so they need nothing more. Codex and Antigravity keep their own copy, so run the `codex plugin add` or `agy plugin install` line from step 2 again. Then start a new conversation.
 
 ## Use it on your own account
 
@@ -169,5 +172,7 @@ There are three ways to bring in your own figures. All are described step by ste
 ## For developers
 
 [Setup and reference](docs/setup-and-reference.md) covers how Ads Workbench is built, every check a review runs, the command-line tool, connecting accounts, and what has and has not been verified.
+
+To try a build in Claude Code without installing it, start it with `claude --plugin-dir dist/claude/ads-workbench`.
 
 Ads Workbench is released under the [MIT License](LICENSE). The projects it builds on are listed in [NOTICE](NOTICE).

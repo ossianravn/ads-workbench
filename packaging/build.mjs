@@ -162,7 +162,23 @@ async function main() {
   };
   writeFileSync(join(marketplaceDir, 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`, 'utf8');
 
-  // 5. Release output manifest (PKG-023)
+  // 5. Claude local marketplace (.claude-plugin/marketplace.json). Claude Code and the Claude desktop
+  // app install from it and then read the plugin in place from dist/claude, so a rebuild is the update.
+  const claudeMarketplace = {
+    name: marketplace.name,
+    owner: portablePluginJson.author,
+    plugins: [
+      {
+        name: portablePluginJson.name,
+        source: './dist/claude/ads-workbench',
+        description: portablePluginJson.description,
+      },
+    ],
+  };
+  mkdirSync(join(ROOT, '.claude-plugin'), { recursive: true });
+  writeFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(claudeMarketplace, null, 2)}\n`, 'utf8');
+
+  // 6. Release output manifest (PKG-023)
   let gitRevision = 'uncommitted';
   try {
     gitRevision = execSync('git rev-parse HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8').trim();
@@ -193,7 +209,7 @@ async function main() {
   writeFileSync(join(DIST, 'release-manifest.json'), `${JSON.stringify(releaseManifest, null, 2)}\n`, 'utf8');
   rmSync(RUNTIME_STAGE, { recursive: true, force: true });
 
-  console.log(`Built ads-workbench ${portablePluginJson.version} (portable, claude, antigravity, marketplace).`);
+  console.log(`Built ads-workbench ${portablePluginJson.version} (portable, claude, antigravity, marketplaces).`);
 }
 
 main().catch((err) => {

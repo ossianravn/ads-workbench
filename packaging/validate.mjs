@@ -182,7 +182,15 @@ function main() {
     check(typeof pluginSource === 'string' && existsSync(resolve(ROOT, pluginSource)), `marketplace.json source path does not exist: ${pluginSource}`);
   }
 
-  // 5. Authored 300-line constraint
+  // 5. Validate Claude local marketplace catalog
+  const claudeMarketplacePath = join(ROOT, '.claude-plugin', 'marketplace.json');
+  check(existsSync(claudeMarketplacePath), 'Missing .claude-plugin/marketplace.json');
+  if (existsSync(claudeMarketplacePath)) {
+    const source = JSON.parse(readFileSync(claudeMarketplacePath, 'utf8')).plugins?.[0]?.source;
+    check(typeof source === 'string' && existsSync(resolve(ROOT, source, '.claude-plugin', 'plugin.json')), `Claude marketplace source is not a built plugin: ${source}`);
+  }
+
+  // 6. Authored 300-line constraint
   validate300LineLimit();
 
   if (errors.length > 0) {
