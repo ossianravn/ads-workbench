@@ -47,6 +47,7 @@ export const RECIPE_VERSIONS: Record<string, string> = {
   searches_by_cost: '1.0.0',
   searches_by_conversions: '1.0.0',
   wide_keywords: '1.0.0',
+  keyword_bids: '1.0.0',
   round_ads: '1.0.0',
   new_ads: '1.0.0',
   ad_pages: '1.1.0',

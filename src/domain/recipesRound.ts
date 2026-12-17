@@ -45,6 +45,17 @@ export const ROUND_RECIPES: Record<string, RecipeDefinition> = {
     compileQuery: ({ window, campaignIds }) =>
       `SELECT ${PLACE}, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ${FIGURES} FROM keyword_view WHERE ${RUNNING} AND ad_group_criterion.status = 'ENABLED' AND ad_group_criterion.keyword.match_type != 'EXACT' AND metrics.clicks > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC LIMIT 50`,
   }),
+  // The bid is only the user's to set in a campaign on manual bids, so only those keywords. Google gives the rank share
+  // for the whole period only when the rows are not split by day.
+  keyword_bids: methodRecipe('keyword_bids', {
+    resource: 'keyword_view',
+    metrics: [...METRICS, { name: 'metrics.search_rank_lost_impression_share', unit: 'ratio' }],
+    dimensions: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'ad_group_criterion.effective_cpc_bid_micros'],
+    grain_keys: ['ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type'],
+    imposed_limit: 100,
+    compileQuery: ({ window, campaignIds }) =>
+      `SELECT ${PLACE}, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.effective_cpc_bid_micros, ${FIGURES}, metrics.search_rank_lost_impression_share FROM keyword_view WHERE ${RUNNING} AND campaign.bidding_strategy_type = 'MANUAL_CPC' AND ad_group_criterion.status = 'ENABLED' AND metrics.impressions > 0 AND ${dateBetween(window)}${campaignFilter(campaignIds)} ORDER BY metrics.cost_micros DESC LIMIT 100`,
+  }),
   // One row per ad. The ad groups with enough traffic to compare ads are among the most expensive.
   round_ads: methodRecipe('round_ads', {
     resource: 'ad_group_ad',

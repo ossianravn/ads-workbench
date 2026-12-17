@@ -5,6 +5,7 @@ import { section, table, type Column } from './overviewPage.ts';
 import { OVERVIEW_CSS } from './overviewStyle.ts';
 import type { OverviewWords } from './overviewText.ts';
 import type { AnsweredChange, AnswerState, FollowUp } from './roundAnswers.ts';
+import type { BidText } from './roundBidText.ts';
 import type { ManualStep, RoundFile } from './roundExport.ts';
 import { adPlace, adPreview, adQuestion, factList, range, reasonOf, wideFacts, wideTitle } from './roundItems.ts';
 import type { Opportunity } from './roundPiles.ts';
@@ -28,6 +29,9 @@ export interface RoundPageInput {
   window: Window;
   words: OverviewWords;
   text: RoundText;
+  bid_text: BidText;
+  /** A bid or the price of a click, which is told to the smallest coin. */
+  price: (amount: number) => string;
   /** What the Search campaigns cost and brought. */
   total: Figures;
   /** How much of it went to searches the round has looked at. */
@@ -59,6 +63,7 @@ const PARTS: Array<[keyof RoundText['sums'], (c: RoundChange) => boolean]> = [
   ['add', (c) => isAdd(c) && c.monthly_searches === undefined],
   ['block', (c) => isBlock(c) && !c.only_if_kept],
   ['missed', (c) => isAdd(c) && c.monthly_searches !== undefined],
+  ['bids', (c) => c.bid !== undefined],
   ['ads', (c) => c.kind === 'new_ad'],
   ['texts', (c) => c.kind === 'swap_text'],
 ];
@@ -79,7 +84,7 @@ function parts(input: RoundPageInput) {
   const where = (c: RoundChange): string[] => (isBlock(c) || c.kind === 'swap_text' ? named(c.places.map((p) => p.campaign)) : [`${c.places[0]!.campaign} / ${c.places[0]!.ad_group}`]);
   const inGroup = (c: RoundChange): string => `<p class="quiet">${esc(t.in_group(c.places[0]!.campaign, c.places[0]!.ad_group))}</p>`;
   const onlyIfKept = (id: string): number[] => answered.filter((a) => a.change.only_if_kept === id).map((a) => a.number);
-  const matchOf = (c: RoundChange): string => (c.kind.endsWith('exact') ? t.match.EXACT! : c.kind.endsWith('phrase') ? t.match.PHRASE! : '');
+  const matchOf = (c: RoundChange): string => (c.bid ? t.match[c.bid.match_type] ?? '' : c.kind.endsWith('exact') ? t.match.EXACT! : c.kind.endsWith('phrase') ? t.match.PHRASE! : '');
   const small = (value: string, more = ''): string => (value ? `<span class="small${more}">${esc(value)}</span>` : '');
   const withMatch = (c: RoundChange): string => `${esc(c.text)}${matchOf(c) ? ` <span class="quiet">${esc(matchOf(c))}</span>` : ''}`;
   const nr = (a: AnsweredChange): string => `<span class="nr">${a.number}</span>`;
@@ -155,6 +160,18 @@ ${adPreview(a.change, t)}</article>`;
     return housed || homeless ? section(t.missed, lead(t.missed_lead) + housed + homeless) : '';
   };
 
+  /** The bids to change, each with the bid it has, the one it gets, and the figures that say why. */
+  const bids = (): string => {
+    const { bid_text: b, price } = input;
+    const list = inPart(answered, 'bids');
+    if (list.length === 0) return '';
+    const why = ({ figures: f, bid }: RoundChange): string =>
+      b.why[bid!.why]({ each: f.conversions > 0 ? money(f.cost / f.conversions) : '', target: money(bid!.target), cost: money(f.cost), click: bid!.cost_per_click === null || bid!.cost_per_click > bid!.from ? '' : price(bid!.cost_per_click), lost: words.percent(bid!.rank_lost ?? 0) });
+    const columns: Column[] = [{ head: b.now, number: true }, { head: b.next, number: true }, { head: t.spend, number: true, hide: 'result' }, { head: t.conversions, number: true, hide: 'result' }];
+    const table_ = numbered([t.keyword, t.place], list, columns, (c) => [esc(price(c.bid!.from)), `<strong>${esc(price(c.bid!.to))}</strong>`, esc(money(c.figures.cost)), esc(count(c.figures.conversions))], (c) => `${withMatch(c)}${small(tidy(why(c)))}`);
+    return section(b.title, lead(b.lead([...new Set(list.map((a) => a.change.places[0]!.campaign))], list.some((a) => a.change.bid!.target_from === 'account'))) + table_);
+  };
+
   /** Broad keywords that do well for now. Said out loud, so nobody wonders whether they were overlooked. */
   const leftAlone = (): string => {
     const list = input.wide.filter((w) => w.advice === 'wait').slice(0, 5);
@@ -174,6 +191,7 @@ ${adPreview(a.change, t)}</article>`;
     whole('add', t.add_lead, (list) => searches([t.keyword, t.place], list)),
     whole('block', t.block_lead(inPart(answered, 'wide').length > 0), (list) => searches([t.search, t.campaign], list)),
     missed(),
+    bids(),
     whole('ads', t.ads_lead(inPart(answered, 'ads').some((a) => a.change.ad!.replaces)), items(adItem)),
     whole('texts', null, (list) => numbered([t.change, t.campaign], list, FIGURES, (c) => figures(c.figures), (c) => `${esc(t.text_to(c.text, c.shared_text!.better))}${small(t.in_ads(c.shared_text!.ads))}`)),
     ...ifKept(),

@@ -9,6 +9,7 @@ import { namesBrand } from '../domain/overviewFacts.ts';
 import { ROUND_RECIPE_IDS } from '../domain/recipesRound.ts';
 import type { KeywordQuestion } from '../domain/recipesMethod.ts';
 import { adsStillWanted, alreadyStopped, settledBy } from '../domain/roundAnswers.ts';
+import { viewBids, type BidsView } from '../domain/roundBids.ts';
 import { sortIntoPiles, type Opportunity, type Piles } from '../domain/roundPiles.ts';
 import { enoughToActOn, fitLookup, groupByWords, judgedSearches, readKeywords, readSearches, sumFigures, type RoundSearch, type RunningKeyword, type WordGroup } from '../domain/roundSearches.ts';
 import { keywordKey, type AccountKeyword } from '../domain/searchMethod.ts';
@@ -37,6 +38,8 @@ export interface RoundFacts {
   searchLike: (campaignId: string) => Figures | null;
   adRows: Row[] | null;
   newAdRows: Row[] | null;
+  /** The keywords in campaigns on manual bids, with their bids. Null when they were not collected. */
+  bidRows: Row[] | null;
   /** What Search cost in all, and what the searches in this round cost. The rest went to searches that are keywords already, to cheaper ones and to searches so few people make that Google does not name them. */
   coverage: { spent: number; seen: number };
   /** What the Search campaigns cost and brought. */
@@ -72,6 +75,8 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
   const newAdRows = rowsOf('new_ads');
   if (!adRows) limitations.push('round_ads was not collected, so the ads are not compared.');
   else if (!newAdRows) limitations.push('new_ads was not collected, so it is not known which ads are younger than four weeks. An ad is only swapped where the difference is clear.');
+  const bidRows = rowsOf('keyword_bids');
+  if (!bidRows) limitations.push('keyword_bids was not collected, so the bids in campaigns on manual bids are not looked at.');
   const inScope = (r: Row) => !snap.body.scope.campaign_ids?.length || snap.body.scope.campaign_ids.includes(str(r['campaign.id']));
   const searchCampaigns = campaigns.filter((r) => str(r['campaign.advertising_channel_type']) === 'SEARCH' && inScope(r)).map((r) => ({ brand: namesBrand(str(r['campaign.name'])), clicks: num(r['metrics.clicks']), cost: num(r['metrics.cost_micros']) / 1e6, conversions: num(r['metrics.conversions']) }));
   const total = sumFigures(searchCampaigns);
@@ -90,6 +95,7 @@ export function readRoundFacts(ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBod
     searchLike: (id) => (names.has(id) ? sumFigures(searchCampaigns.filter((c) => c.brand === namesBrand(names.get(id)!))) : null),
     adRows,
     newAdRows,
+    bidRows,
     coverage: { spent: total.cost, seen: sumFigures(searches).cost },
     total,
     limitations,
@@ -129,6 +135,8 @@ export interface RoundView extends Piles {
   /** What became of the changes from earlier rounds. */
   follow_up: FollowUpView;
   ads: AdsView;
+  /** The bids to change in campaigns on manual bids, and what they are held against. */
+  bids: BidsView;
   researches: RoundResearch[];
   /** Who each campaign is meant to reach, which is what the blocks stand on. */
   audiences: CampaignsView;
@@ -152,7 +160,7 @@ function numberedOrder(changes: RoundChange[]): RoundChange[] {
 }
 
 /** Everything one round says about the searches, from the snapshot and the judgments so far. */
-export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'campaign_purposes' | 'judgments' | 'left_out' | 'keyword_datasets' | 'new_ads' | 'declined' | 'accepted_before'>): RoundView {
+export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope<SnapshotBody>, profile: AccountProfileBody, round: Pick<RoundBody, 'campaign_purposes' | 'bid_targets' | 'judgments' | 'left_out' | 'keyword_datasets' | 'new_ads' | 'declined' | 'accepted_before'>): RoundView {
   const facts = readRoundFacts(ws, snap);
   const follow_up = viewFollowUp(ctx, ws, snap, round.accepted_before, facts);
   const settled = settledBy(follow_up.changes);
@@ -187,11 +195,14 @@ export function viewRound(ctx: AppContext, ws: WorkspaceDb, snap: RecordEnvelope
 
   const to_judge = judgedSearches(facts.searches, fitOf).filter((j) => j.fit === null).map((j) => j.s).sort((a, b) => Number(enoughToActOn(b)) - Number(enoughToActOn(a)) || b.conversions - a.conversions || b.cost - a.cost);
   const ads = viewAds(ctx, ws, snap, { profile, ...facts, fitOf, newAds: round.new_ads, stillWanted: adsStillWanted(follow_up.changes), busy: new Set(settled.filter((c) => c.kind === 'new_ad').map((c) => c.places[0]!.ad_group_id)), silent });
+  const bids = viewBids({ rows: facts.bidRows, campaigns: facts.campaigns, said: round.bid_targets ?? [], searchLike: facts.searchLike, leaving: new Set(piles.changes.filter((c) => c.kind === 'pause_keyword').map((c) => c.id)), silent, settled });
   return {
     ...piles,
-    changes: numberedOrder([...piles.changes, ...ads.changes]),
+    changes: numberedOrder([...piles.changes, ...bids.changes, ...ads.changes]),
+    held_back: piles.held_back + bids.held_back,
     audiences,
     ads,
+    bids,
     facts,
     follow_up,
     researches,

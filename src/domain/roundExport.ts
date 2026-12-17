@@ -4,7 +4,7 @@ import type { AnsweredChange } from './roundAnswers.ts';
 
 export interface RoundFile {
   file_name: string;
-  holds: 'keywords' | 'blocks' | 'ads';
+  holds: 'keywords' | 'blocks' | 'ads' | 'bids';
   rows: number;
   content: Buffer;
   preview: string;
@@ -26,6 +26,7 @@ export function roundFiles(answered: AnsweredChange[]): { files: RoundFile[]; by
   const keywords: string[][] = [];
   const blocks: string[][] = [];
   const ads: string[][] = [];
+  const bids: string[][] = [];
   const by_hand: ManualStep[] = [];
   for (const { number, change: c, state } of answered) {
     if (state !== 'accepted') continue;
@@ -38,7 +39,8 @@ export function roundFiles(answered: AnsweredChange[]): { files: RoundFile[]; by
       // Editor finds a keyword by its text and match type, so a new match type is a new row and the old one is paused.
       if (c.keyword!.becomes) keywords.push([at.campaign, at.ad_group, c.text, MATCH[c.keyword!.becomes]!, 'Enabled']);
       keywords.push([at.campaign, at.ad_group, c.text, MATCH[c.keyword!.match_type]!, 'Paused']);
-    } else {
+    } else if (c.bid) bids.push([at.campaign, at.ad_group, c.text, MATCH[c.bid.match_type]!, c.bid.to.toFixed(2)]);
+    else {
       ads.push([at.campaign, at.ad_group, 'Responsive search ad', ...adTextCells(c.ad!.headlines, c.ad!.descriptions), c.ad!.path_1 ?? '', c.ad!.path_2 ?? '', c.ad!.final_url, 'Enabled']);
       if (c.ad!.replaces) by_hand.push({ kind: 'pause_ad', number, change: c });
     }
@@ -55,6 +57,8 @@ export function roundFiles(answered: AnsweredChange[]): { files: RoundFile[]; by
       ...file('1-keywords.tsv', 'keywords', ['Campaign', 'Ad Group', 'Keyword', 'Criterion Type', 'Status'], keywords),
       ...file('2-negative-keywords.tsv', 'blocks', ['Campaign', 'Keyword', 'Criterion Type'], blocks),
       ...file('3-ads.tsv', 'ads', ['Campaign', 'Ad Group', 'Ad type', ...adTextHeaders(), 'Path 1', 'Path 2', 'Final URL', 'Status'], ads),
+      // A file of its own with the bid as its only setting, so it changes nothing else on the keywords it finds.
+      ...file('4-bids.tsv', 'bids', ['Campaign', 'Ad Group', 'Keyword', 'Criterion Type', 'Max CPC'], bids),
     ],
     by_hand,
   };

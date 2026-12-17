@@ -1,6 +1,7 @@
 import type { AcceptedChange, Figures, NewAd, RoundAnswer, RoundBody, RoundChange } from '../contracts/round.ts';
 import { containsPhrase, str, type Row } from './controlMath.ts';
 import { shownOf } from './roundAds.ts';
+import { bidIsLive, isBid } from './roundBids.ts';
 import { sumFigures, type RoundSearch } from './roundSearches.ts';
 import { keywordId, stopsSearches } from './roundWide.ts';
 import { keywordKey } from './searchMethod.ts';
@@ -56,7 +57,7 @@ export interface FollowUp extends AcceptedChange {
 }
 
 /** Holds what the user said yes to in earlier rounds against the account as it is now. The new ads are known until `adsUntil`. */
-export function followUp(accepted: AcceptedChange[], now: { keywords: Row[] | null; blocks: Row[] | null; ads: Row[] | null; newAds: Row[] | null; adsUntil: string }): FollowUp[] {
+export function followUp(accepted: AcceptedChange[], now: { keywords: Row[] | null; blocks: Row[] | null; bids?: Row[] | null; ads: Row[] | null; newAds: Row[] | null; adsUntil: string }): FollowUp[] {
   const keywordRows = (text: string, type: string, adGroup: string) =>
     (now.keywords ?? []).filter((r) => str(r['ad_group.id']) === adGroup && str(r['ad_group_criterion.keyword.match_type']) === type && keywordKey(str(r['ad_group_criterion.keyword.text'])) === keywordKey(text));
   const running = (rows: Row[]) => rows.some((r) => str(r['ad_group_criterion.status']) === 'ENABLED');
@@ -84,6 +85,8 @@ export function followUp(accepted: AcceptedChange[], now: { keywords: Row[] | nu
       const has = (campaign: string) => now.blocks!.some((r) => str(r['campaign.id']) === campaign && types.includes(str(r['campaign_criterion.keyword.match_type'])) && keywordKey(str(r['campaign_criterion.keyword.text'])) === keywordKey(c.text));
       return { ...a, live: c.places.every((p) => has(p.campaign_id)), since: null };
     }
+    // A keyword that is no longer among those on manual bids cannot be looked up.
+    if (isBid(c)) return { ...a, live: now.bids ? bidIsLive(c, now.bids) : null, since: null };
     if (c.kind === 'new_ad' && now.newAds && now.adsUntil >= a.answered_on) {
       const made = now.newAds
         .filter((r) => str(r['change_event.change_date_time']).slice(0, 10) >= a.answered_on)

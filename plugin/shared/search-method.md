@@ -40,7 +40,7 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 ## Bidding
 
 - A new campaign starts on manual CPC. Each keyword gets a starting bid from what the account pays per click on the same searches today, or from keyword research where the account has no clicks.
-- Bids are reviewed on set dates, each a follow-up in the plan: first after two weeks, then every month. A keyword that brings conversions at or under the target and loses impressions to rank gets a higher bid; one that costs more than its conversions are worth gets a lower one.
+- The weekly round reviews the bids against the target: what a conversion may cost in the campaign. The user says it once; until then the target is what a conversion cost on Search in the period, named as that.
 - Say which bid strategy and target the account uses today. Google recommends automatic bidding, and this method keeps the bid in the client's hands while a campaign is new and has few conversions for Google to learn from.
 - Automatic bidding is the user's choice. Then name the strategy, the target, and how many conversions a month it has to learn from.
 
@@ -58,7 +58,7 @@ Off. It lets Google show ads on searches the keywords do not cover, and Google t
 
 ## The weekly round
 
-Every week `ads_round` reads the last 28 days. It sorts what people searched for and compares the ads. You judge whether a search comes from the people its campaign is meant to reach, and you write the new ads; the tool counts.
+Every week `ads_round` reads the last 28 days. It sorts what people searched for, holds the bids against the target and compares the ads. You judge whether a search comes from the people its campaign is meant to reach, and you write the new ads; the tool counts.
 
 ### Who each campaign is for
 
@@ -75,6 +75,19 @@ Every new keyword and every block stands on it, so it is settled first, per camp
 | Watch | It fits, but has too few clicks to act on |
 
 Pausing a keyword, and blocking something that has brought a conversion, is always the user's own decision. A wide keyword can bring many of the conversions at a normal price: show its share of them and its cost per conversion next to the searches it wastes money on, add the good searches as keywords first, and pause it when they have taken over.
+
+### Bids
+
+In campaigns on manual bids, each keyword is held against the target. A bid moves a fifth at a time, and a keyword with a new bid rests until the four weeks hold figures from after the change.
+
+| Suggestion | When |
+| --- | --- |
+| Raise the bid | Two or more conversions at or under the target, and it loses a tenth or more of its impressions on ad rank. The new bid stays under what a click may cost at the target, by the keyword's own conversion rate |
+| Raise the bid | It loses half or more of its impressions on ad rank and has under 10 clicks. The new bid stays under what a click may cost by the conversion rate of Search |
+| Lower the bid | Two or more conversions that each cost over a fifth more than the target, or fewer conversions and a cost of two targets more than it brought. The new bid is a fifth under what a click costs today |
+| Leave it | Everything between: too few figures to move a bid on |
+
+In a campaign on automatic bidding Google sets each bid, so the round suggests none there.
 
 ### Ads
 

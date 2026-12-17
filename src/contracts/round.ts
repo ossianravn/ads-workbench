@@ -27,6 +27,16 @@ export interface CampaignPurpose {
   confirmed: boolean;
 }
 
+/** What a conversion may cost in a campaign. The bids are held against it. */
+export const BidTargetSchema = z.object({
+  campaign_ids: z.array(CampaignIdSchema).min(1),
+  cost_per_conversion: z.number().positive().describe('What one conversion may cost in these campaigns, in the account\'s currency, as the user has said it.'),
+}).strict();
+export interface BidTarget {
+  campaign_id: string;
+  cost_per_conversion: number;
+}
+
 /** An ad the host writes for an ad group the round asks about. */
 export const NewAdSchema = z.object({
   ad_group_id: z.string().regex(/^\d+$/),
@@ -56,7 +66,7 @@ export interface RoundPlace {
 /** One thing the round suggests. The id names what it is about, so the same suggestion has the same id in every round. */
 export interface RoundChange {
   id: string;
-  kind: 'add_exact' | 'add_phrase' | 'block_exact' | 'block_phrase' | 'pause_keyword' | 'new_ad' | 'swap_text';
+  kind: 'add_exact' | 'add_phrase' | 'block_exact' | 'block_phrase' | 'pause_keyword' | 'raise_bid' | 'lower_bid' | 'new_ad' | 'swap_text';
   /** The search, keyword or ad text it is about. For a new ad, its angle. */
   text: string;
   /** The host's words. Empty where the figures are the reason. */
@@ -75,6 +85,13 @@ export interface RoundChange {
    * has and keeps. `others` is what the rest of Search of the same kind (brand or not) spent and brought, to hold it against.
    */
   keyword?: { match_type: string; becomes: 'PHRASE' | 'EXACT' | null; keeps: 'PHRASE' | 'EXACT' | null; others: Figures | null };
+  /**
+   * For raise_bid and lower_bid, in a campaign on manual bids. `why`: its conversions cost less than the target and it
+   * loses auctions on rank ('cheap'), it is hardly shown and has too few clicks to judge ('unseen'), its conversions
+   * cost more than the target ('dear'), or it has cost several targets and brought none ('none'). `target` is what a
+   * conversion may cost: the user's own word, or what one cost on the rest of Search.
+   */
+  bid?: { match_type: string; from: number; to: number; why: 'cheap' | 'unseen' | 'dear' | 'none'; target: number; target_from: 'user' | 'account'; cost_per_click: number | null; rank_lost: number | null };
   /** A block that is only needed if a keyword is kept: the id of the suggestion to pause that keyword. */
   only_if_kept?: string;
   /** Set for a keyword from keyword research that no ad has been shown on. */
@@ -135,6 +152,7 @@ export const AdsRoundInputSchema = z.discriminatedUnion('action', [
     campaign_purposes: z.array(CampaignPurposeSchema).default([]),
     judgments: z.array(RoundJudgmentSchema).default([]),
     new_ads: z.array(NewAdSchema).default([]),
+    bid_targets: z.array(BidTargetSchema).default([]),
     leave_out: z.array(z.string().min(1)).default([]).describe('Ids of suggestions that make no sense, for example a phrase of words that only happen to stand together.'),
   }).strict(),
   z.object({
@@ -165,6 +183,7 @@ export const AdsRoundWireSchema = z.object({
   campaign_purposes: z.array(CampaignPurposeSchema).optional().describe('judge: who each campaign in campaigns is meant to reach. Say it before you judge the searches. Remembered for later rounds.'),
   judgments: z.array(RoundJudgmentSchema).optional().describe('judge: which searches come from people the campaign is meant to reach. Judge by what the person wants, never by the figures. Earlier rounds\' judgments are kept.'),
   new_ads: z.array(NewAdSchema).optional().describe('judge: ads for the ad groups in ads.to_write. They replace the ones you sent earlier for the same ad group.'),
+  bid_targets: z.array(BidTargetSchema).optional().describe('judge: what a conversion may cost in the campaigns on manual bids, when the user has said it. Without it a bid is held against what a conversion cost on the rest of Search. Remembered for later rounds.'),
   leave_out: z.array(z.string().min(1)).optional().describe('judge: ids of suggestions that make no sense. They are not suggested again.'),
   accept_all: z.boolean().optional().describe('answer: the user said yes to everything. Suggestions marked ask_first are not part of it; ask about each and put its number in accept.'),
   accept: z.array(NumberSchema).optional().describe('answer: the numbers the user said yes to.'),
@@ -179,6 +198,8 @@ export interface RoundBody {
   previous_round_id: string | null;
   /** Who the campaigns are meant to reach, also from earlier rounds. Missing in rounds saved before it was asked. */
   campaign_purposes?: CampaignPurpose[];
+  /** What the user has said a conversion may cost, also from earlier rounds. */
+  bid_targets?: BidTarget[];
   /** Every judgment so far, also from earlier rounds: what people mean by a search does not change from week to week. */
   judgments: RoundJudgment[];
   left_out: string[];

@@ -8,6 +8,7 @@ import type { AdsRoundInput, RoundAnswer, RoundBody, RoundChange } from '../cont
 import { overviewWords, type OverviewWords } from '../domain/overviewText.ts';
 import { acceptAll, withAnswers, type AnsweredChange, type AnswerState } from '../domain/roundAnswers.ts';
 import { roundFiles, type ManualStep } from '../domain/roundExport.ts';
+import { bidText } from '../domain/roundBidText.ts';
 import { roundPage } from '../domain/roundPage.ts';
 import { roundText, type RoundText } from '../domain/roundText.ts';
 import type { WorkspaceDb } from '../store/workspaceDb.ts';
@@ -47,6 +48,7 @@ function gapsOf(view: RoundView, t: RoundText, words: OverviewWords): string[] {
     ...(view.unchecked > 0 ? [t.gaps.unchecked(view.unchecked)] : []),
     ...(view.follow_up.check ? [t.gaps.follow_up] : []),
     ...(unwritten > 0 ? [t.gaps.unwritten(unwritten)] : []),
+    ...(view.bids.keywords === null ? [t.gaps.no_bids] : view.bids.keywords === 0 ? [t.gaps.no_manual] : view.bids.without_target.length > 0 ? [t.gaps.no_target(new Intl.ListFormat(words.t.locale).format(view.bids.without_target))] : []),
     ...(!ads.compared ? [t.gaps.no_ads] : !ads.small_compared ? [t.gaps.small_ads] : []),
     ...(!view.researches.some((r) => r.used) ? [t.gaps.no_research] : []),
     t.gaps.conversions,
@@ -76,7 +78,8 @@ export function deliverRound(ws: WorkspaceDb, round: RecordEnvelope<RoundBody>, 
   const answered = withAnswers(round.body.changes, round.body.answers);
   const delivery = round.body.answers.length > 0 ? roundFiles(answered) : null;
   const page = roundPage({
-    language: input.language, account: name, source_mode: snap.source_mode, window: view.facts.window, words, text,
+    language: input.language, account: name, source_mode: snap.source_mode, window: view.facts.window, words, text, bid_text: bidText(input.language),
+    price: (amount) => new Intl.NumberFormat(words.t.locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount),
     total: view.facts.total, seen: view.facts.coverage.seen, audiences: audiencesOf(answered, view.audiences.campaigns),
     answered, follow_up: view.follow_up.changes, wide: view.wide, homeless: view.homeless, delivery, gaps: gapsOf(view, text, words),
   });

@@ -27,6 +27,8 @@ export function roundRows(query: string, datasets: SyntheticDatasetSet): Record<
   const ofKeywords = query.includes('FROM keyword_view') && query.includes("match_type != 'EXACT'");
   // What became of changed keywords: every keyword with its status, also those nobody clicked.
   const ofResults = query.includes('FROM keyword_view') && query.includes("ad_group_criterion.status IN ('ENABLED', 'PAUSED')");
+  // Every campaign in the example lets Google set the bids, so none of its keywords has a bid to change.
+  if (query.includes("campaign.bidding_strategy_type = 'MANUAL_CPC'")) return [];
   if (!ofSearches && !ofKeywords && !ofResults) return null;
 
   const keywords = datasets.adGroupsAndKeywords as unknown as KeywordRow[];

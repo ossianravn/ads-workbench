@@ -1,6 +1,6 @@
 ---
 name: ads-round
-description: Run the weekly round of a Google Ads account's Search campaigns. Asks who each campaign is meant to reach, sorts what people searched for into new keywords, negative keywords and keywords that reach too widely, finds good searches without ads, compares the ads and replaces the worst one, and turns the user's yes or no into files for Google Ads Editor. Use for "weekly round", "go through the search terms", "which keywords should we add or block", "which ads do badly", "ugens runde", "gennemgå søgeordene", "hvilke annoncer klarer sig dårligt".
+description: Run the weekly round of a Google Ads account's Search campaigns. Asks who each campaign is meant to reach, sorts what people searched for into new keywords, negative keywords and keywords that reach too widely, finds good searches without ads, says which bids to raise or lower on manual bids, compares the ads and replaces the worst one, and turns the user's yes or no into files for Google Ads Editor. Use for "weekly round", "go through the search terms", "which keywords should we add or block", "which bids should we change", "which ads do badly", "ugens runde", "gennemgå søgeordene", "hvilke bud skal vi ændre", "hvilke annoncer klarer sig dårligt".
 ---
 
 # Weekly Round
@@ -10,7 +10,7 @@ description: Run the weekly round of a Google Ads account's Search campaigns. As
 ## Workflow
 
 1. Open the workspace (`ads_workspace`, `action: "open"`) and read the business profile (`ads_profile`, `action: "get"`). The round stands on knowing what the client sells. If the profile does not say, ask before you go on.
-2. Collect `overview_campaigns`, `searches_by_cost`, `searches_by_conversions`, `wide_keywords`, `round_ads` and `new_ads` with `ads_collect`, for the 28 days that end yesterday.
+2. Collect `overview_campaigns`, `searches_by_cost`, `searches_by_conversions`, `wide_keywords`, `keyword_bids`, `round_ads` and `new_ads` with `ads_collect`, for the 28 days that end yesterday.
    - With a Google Ads connection: `freshness: "live"`.
    - Without one, when another tool in the session can query the account: `freshness: "queries_only"`, and follow the steps in the answer. The queries limit themselves.
 3. Start with `ads_round` (`action: "start"`). Name the account's keyword research in `keyword_datasets` if the workspace has any; it is remembered.
@@ -19,6 +19,7 @@ description: Run the weekly round of a Google Ads account's Search campaigns. As
    - `campaign_check`, then `campaign_purposes` for every campaign in `campaigns` without `reaches`: who it is meant to reach. See below.
    - `to_judge` and `keywords_to_judge`: which searches come from those people. Use `words` for what many searches share, and `campaign_ids` when a search is right in one campaign and wrong in another. A search that fits belongs where its intention is: give the `ad_group_id` when that is not the ad group that showed the ad. The client's own name belongs in a brand campaign.
    - `account_check`: which suggestions clash with keywords the account has.
+   - `bid_targets`: what a conversion may cost in the campaigns on manual bids. See below.
    - `ads.ad_check`, then `new_ads` for every ad group in `ads.to_write`.
 5. Read the suggestions yourself before the user does. Put the ids of those that make no sense in `leave_out`.
 6. Draw the page (`action: "page"`) in the user's language and link to `page_url`. Open your message with what the page is and what you need from them: "Here are 38 suggested changes to your search ads. First I need to know whether the campaigns are for these people." While `confirm_campaigns` has anything in it, that is the first question, with each campaign's name and people written out. Then say in three to five sentences what matters most, starting with what happened since the last round, and ask for a yes or no by number. Draw the page again if you judge or write anything afterwards, because the numbers can change.
@@ -49,6 +50,14 @@ These are the decisions with the most money in them, so give the user both sides
 
 - **What is left alone:** `advice: "wait"` is a broad keyword whose conversions cost less than the rest. The round does not suggest narrowing it yet. Add the good searches behind it as keywords first, and look at it again in a later round.
 - **When the user doubts:** `conversions_from_searches_that_do_not_fit` says how many of its conversions came from other people. If those were real customers, the audience is wider than you wrote, or the keyword should stay.
+
+## Bids
+
+In a campaign on manual bids the bid is the user's to set, and `ads_round` holds each keyword against the target: what a conversion may cost there.
+
+- **Ask for the target once.** `bids.targets` with `from: "account"`, and `bids.without_target`, are campaigns where nobody has said it. Ask in the account's currency and save it in `bid_targets`; it is remembered. Until then the target is what a conversion cost on Search in the period, and the page says so.
+- **Each suggestion carries its figures:** the bid today, the new one, the cost per conversion against the target, and the share of impressions lost on ad rank. A raise brings more clicks at a higher price each, so say what the keyword's conversions cost today when the user asks what it buys.
+- **A campaign on automatic bidding gets none.** Say which bid strategy it runs when the user asks why.
 
 ## Reading It
 

@@ -113,6 +113,8 @@ function dataOf(round: RecordEnvelope<RoundBody>, view: RoundView): Record<strin
     keyword_research: view.researches,
     watching: view.watch.length,
     ads: adsOf(view.ads),
+    // What each bid is held against. `from: 'account'` is what a conversion cost on Search, not the user's word.
+    bids: { keywords_on_manual_bids: view.bids.keywords, targets: view.bids.targets, without_target: view.bids.without_target },
     ad_groups: [...facts.adGroups.values()].slice(0, MOST_AD_GROUPS).map((g) => [g.ad_group_id, g.campaign, g.ad_group]),
     not_checked: view.not_checked,
     ...(view.account_check ? { account_check: view.account_check } : {}),
@@ -162,6 +164,7 @@ export async function handleRound(ctx: AppContext, input: AdsRoundInput): Promis
       answers: [],
       answered_on: null,
       campaign_purposes: previous?.body.campaign_purposes ?? [],
+      bid_targets: previous?.body.bid_targets ?? [],
       judgments: previous?.body.judgments ?? [],
       left_out: previous?.body.left_out ?? [],
       keyword_datasets: input.keyword_datasets ?? previous?.body.keyword_datasets ?? [],
@@ -187,7 +190,8 @@ export async function handleRound(ctx: AppContext, input: AdsRoundInput): Promis
     const said = purposesOf(input.campaign_purposes);
     moved = said.filter((p) => purposes.has(p.campaign_id) && purposes.get(p.campaign_id)!.reaches !== p.reaches).map((p) => p.campaign_id);
     for (const p of said) purposes.set(p.campaign_id, p);
-    body = { ...round.body, campaign_purposes: [...purposes.values()], new_ads: [...round.body.new_ads.filter((a) => !rewritten.has(a.ad_group_id)), ...input.new_ads], judgments: mergeJudgments(round.body.judgments, input.judgments), left_out: [...new Set([...round.body.left_out, ...input.leave_out])], keyword_datasets: input.keyword_datasets ?? round.body.keyword_datasets };
+    const targets = new Map([...(round.body.bid_targets ?? []), ...input.bid_targets.flatMap((t) => t.campaign_ids.map((campaign_id) => ({ campaign_id, cost_per_conversion: t.cost_per_conversion })))].map((t) => [t.campaign_id, t]));
+    body = { ...round.body, campaign_purposes: [...purposes.values()], bid_targets: [...targets.values()], new_ads: [...round.body.new_ads.filter((a) => !rewritten.has(a.ad_group_id)), ...input.new_ads], judgments: mergeJudgments(round.body.judgments, input.judgments), left_out: [...new Set([...round.body.left_out, ...input.leave_out])], keyword_datasets: input.keyword_datasets ?? round.body.keyword_datasets };
   }
 
   const { snap, profile } = load(ws, body);
@@ -201,6 +205,7 @@ export async function handleRound(ctx: AppContext, input: AdsRoundInput): Promis
   const again = toJudgeAgain(view, body.judgments, profile.body, moved);
   const left = must + view.keywords_to_judge.length + undescribed;
   const unwritten = view.ads.to_write.reduce((n, g) => n + g.step.write - g.written, 0);
+  const unsaid = [...view.bids.targets.filter((t) => t.from === 'account').map((t) => t.campaign), ...view.bids.without_target];
   const ready = left === 0 && unwritten === 0 && !view.account_check && !view.ads.ad_check && !view.follow_up.check;
   const next_actions = [
     ...(view.follow_up.check ? [{ action: 'follow_up_check', reason: 'Find out whether the changes from the last round are in the account and what they have brought. Until then they are taken as done.' }] : []),
@@ -210,13 +215,14 @@ export async function handleRound(ctx: AppContext, input: AdsRoundInput): Promis
     ...(must + view.keywords_to_judge.length > 0 ? [{ action: 'ads_round(judge, judgments)', reason: 'Say which searches come from the people their campaign is meant to reach. The first rows have a conversion or 10 clicks and need an answer each. Below them, use words for what many searches share and skip single cheap ones. Give campaign_ids when a search is right in one campaign and wrong in another. Judge keywords_to_judge the same way, as if a customer had typed the keyword itself.' }] : []),
     ...(view.account_check ? [{ action: 'account_check', reason: 'Find out which suggestions clash with keywords the account has. Do it when the searches are judged, because the suggestions change until then.' }] : []),
     ...(view.ads.ad_check ? [{ action: 'ads.ad_check', reason: 'Read the texts of the ads before writing new ones.' }] : unwritten > 0 ? [{ action: 'ads_round(judge, new_ads)', reason: `Write ${unwritten} new ad(s) for ads.to_write, each with an angle of its own. Build on the texts that do better and on converting_searches, and never claim what the profile has no proof for. Verdicts on single texts are a guide, not proof.` }] : []),
+    ...(unsaid.length > 0 ? [{ action: 'ads_round(judge, bid_targets)', reason: `Nobody has said what a conversion may cost in ${unsaid.join(', ')}, which run on manual bids. Ask the user, in the account's currency, and save it. Until then ${view.bids.without_target.length > 0 ? 'some of them get no bid suggestions, and the rest are' : 'the bids are'} held against what a conversion cost on Search in the period: say so when you show the page.` }] : []),
     ...(ready && !again ? [{ action: 'ads_round(page)', reason: 'Draw the page, show it, and ask for a yes or no by number. The numbers can differ from a page drawn earlier in this round.' }] : []),
   ];
   const response = okEnvelope({
     workspace_id: ws.workspaceId,
     request_id: input.request_id,
     status: left > 0 ? 'needs_input' : 'completed',
-    summary: `Round ${saved.id}, ${view.facts.window.start} to ${view.facts.window.end}: ${undescribed > 0 ? `${undescribed} campaign(s) nobody has said who are for, ` : ''}${must} search(es) that must be judged and ${view.to_judge.length - must} smaller ones, ${view.keywords_to_judge.length} wide keyword(s) to judge, ${count('add')} keyword(s) to add, ${count('block')} block(s) and ${count('pause')} keyword(s) to pause or narrow, ${unwritten} ad(s) to write.`,
+    summary: `Round ${saved.id}, ${view.facts.window.start} to ${view.facts.window.end}: ${undescribed > 0 ? `${undescribed} campaign(s) nobody has said who are for, ` : ''}${must} search(es) that must be judged and ${view.to_judge.length - must} smaller ones, ${view.keywords_to_judge.length} wide keyword(s) to judge, ${count('add')} keyword(s) to add, ${count('block')} block(s) and ${count('pause')} keyword(s) to pause or narrow, ${count('raise') + count('lower')} bid(s) to change, ${unwritten} ad(s) to write.`,
     source_modes: [snap.source_mode],
     data: { ...dataOf(saved, view), ...(again ? { judge_again: again } : {}) },
     refs: [{ record_id: saved.id, revision: saved.revision }, { snapshot_id: snap.id }],

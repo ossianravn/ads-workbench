@@ -38,6 +38,8 @@ const REVIEW_FIELDS: Record<string, string[]> = {
   searches_by_cost: ['campaign.id', 'ad_group.id', 'search_term_view.search_term', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   searches_by_conversions: ['campaign.id', 'ad_group.id', 'search_term_view.search_term', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   wide_keywords: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
+  // The rank share is left out by Google for a keyword it has none for.
+  keyword_bids: ['campaign.id', 'ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'ad_group_criterion.effective_cpc_bid_micros', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   round_ads: ['campaign.id', 'ad_group.id', 'ad_group_ad.ad.id', 'metrics.impressions', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
   new_ads: ['change_event.change_resource_name'],
   keyword_results: ['ad_group.id', 'ad_group_criterion.keyword.text', 'ad_group_criterion.keyword.match_type', 'ad_group_criterion.status', 'metrics.clicks', 'metrics.cost_micros', 'metrics.conversions'],
