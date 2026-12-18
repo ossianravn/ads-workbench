@@ -56,6 +56,7 @@ function cccWay(profile: AccountProfileBody, req: ResearchRequest) {
       'Call list_keywords until next_cursor is null. Then call it again with fit ["filtered_out"], also to the end: those are the competitors\' names and the searches that do not fit, which a campaign needs to block.',
       `Save each research as one UTF-8 file. If the answers can be saved as they are, make the file a JSON array of them. Otherwise write a table with one line per keyword and this header: ${CCC_TABLE_HEADER}. Copy every figure exactly, leave a null empty, and put | between sources.`,
       'Call ads_import once per file with the arguments in import plus workspace_id, request_id and source_path, and put the keyword_research object from get_keyword_research in manifest.run.',
+      'When the tools include get_keyword_clusters, the research may have grouped its keywords by meaning. Call it three times per research, with grouping tight, medium and loose; that costs nothing. An answer this large is saved to a file by the app, which shows its path: neither read nor copy it. Call ads_research with action "ad_groups" and the three paths as source_paths, once per research, and start the ad groups from what it answers. A research with status not_clustered has no clusters: cluster_keywords makes them and costs CCC credits, so ask the user first, and go on without them when nobody can answer.',
     ],
     start: oneOf(CCC_COUNTRIES, req.country) && oneOf(CCC_LANGUAGES, req.language)
       ? req.seed_topics.map((topic) => ({

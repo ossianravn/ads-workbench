@@ -48,6 +48,7 @@ test('T12: keywords from a CCC sign-in or a file become one kind of dataset, and
     const way = (research.data as { ways: Array<{ steps?: string[]; start?: unknown }> }).ways[0]!;
     assert.deepEqual(way.start, [{ organization_id: 5, topic: 'revisor', country_name: 'Denmark', language_code: 'da', autocomplete: true, questions: false, entities: false, related_searches: false, competitor_keywords: true, fit_filter: true, knowledge_base_document_id: 8 }]);
     assert.match(way.steps!.join(' '), /wait for a yes/);
+    assert.match(way.steps!.at(-1)!, /get_keyword_clusters.*action "ad_groups"/, 'The steps the assistant follows lead to the ad group draft');
 
     // CCC's answers as they are, and the same keywords written out as a table, give the same rows.
     const header = 'id;keyword;kind;fit;fit_band;company_fit;brand;intent;search_volume;cpc;competition;sources';
