@@ -31,7 +31,8 @@ export const isTrue = (v: unknown): boolean => v === true || str(v).toLowerCase(
 export const list = (items: string[], max = 3): string =>
   items.length <= max ? items.join('; ') : `${items.slice(0, max).join('; ')}; and ${items.length - max} more`;
 
-const wordsOf = (s: string): string => s.toLocaleLowerCase('da-DK').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+/** A text as its words in lower case with one space between, so two spellings of the same search compare equal. */
+export const wordsOf = (s: string): string => s.toLocaleLowerCase('da-DK').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
 
 /** True when the phrase appears in the text as whole words, so 'gratis' does not match 'gratisbil'. */
 export function containsPhrase(text: string, phrase: string): boolean {

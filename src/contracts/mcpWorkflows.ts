@@ -75,6 +75,12 @@ export const AdsResearchInputSchema = z.discriminatedUnion('action', [
     request_id: IdSchema,
     experiment: recordInputSchema(ExperimentSpecBodySchema),
   }).strict(),
+  z.object({
+    action: z.literal('ad_groups'),
+    workspace_id: IdSchema,
+    request_id: IdSchema,
+    source_paths: z.array(z.string().min(1)).min(1).max(3),
+  }).strict(),
 ]);
 
 export const AdsCampaignInputSchema = z.discriminatedUnion('action', [

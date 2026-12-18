@@ -44,10 +44,11 @@ const AdsFindingsWireSchema = z.object({
 }).strict();
 
 const AdsResearchWireSchema = z.object({
-  action: z.enum(['start', 'save_opportunity', 'save_experiment']),
+  action: z.enum(['start', 'save_opportunity', 'save_experiment', 'ad_groups']),
   workspace_id: IdSchema,
   request_id: IdSchema,
   request: ResearchRequestSchema.optional().describe('start: the research request (required).'),
+  source_paths: z.array(z.string().min(1)).min(1).max(3).optional().describe('ad_groups: files that each hold one get_keyword_clusters answer of the same keyword research, saved as it came (required). The tightest grouping becomes the draft; give the wider ones too, so small clusters come with the ad groups nearest to them.'),
   opportunity: recordInputSchema(OpportunityBodySchema).optional().describe('save_opportunity: the opportunity to store (required).'),
   experiment: recordInputSchema(ExperimentSpecBodySchema).optional().describe('save_experiment: the experiment to store (required).'),
 }).strict();
@@ -150,7 +151,7 @@ export function registerWorkflowTools(server: McpServer, ctx: AppContext): void 
   registerWorkbenchTool(server, ctx, {
     name: 'ads_research',
     title: 'Research keywords, opportunities, and experiments',
-    description: 'Look up keywords for seed topics, or save opportunities and experiments. Without a keyword source of its own the plugin answers needs_input with the ways to get real keywords: the steps and arguments for Creative Content Cloud\'s own connector, the account\'s searches, or a keyword file.',
+    description: 'Look up keywords for seed topics, draft ad groups from the clusters of a keyword research (ad_groups), or save opportunities and experiments. Without a keyword source of its own the plugin answers needs_input with the ways to get real keywords: the steps and arguments for Creative Content Cloud\'s own connector, the account\'s searches, or a keyword file.',
     inputSchema: AdsResearchWireSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   });

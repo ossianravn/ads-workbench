@@ -4,6 +4,7 @@ import type { AdsResearchInput } from '../contracts/mcpWorkflows.ts';
 import type { KeywordEvidence, ResearchRequest } from '../contracts/planning.ts';
 import { canonicalDigest, sha256Hex } from '../domain/canonical.ts';
 import { fetchAllCccCandidates, normalizeCccCandidate, validateCccStartInput } from '../providers/ccc/client.ts';
+import { draftAdGroupsFromClusters } from './adGroupDraftService.ts';
 import type { AppContext } from './context.ts';
 import { failJobOnThrow } from './jobSupport.ts';
 import { countKeywords, saveKeywordDataset } from './keywordDataset.ts';
@@ -11,6 +12,7 @@ import { keywordSourceFor, otherKeywordSources } from './keywordSources.ts';
 import { saveResearchRecord } from './researchRecords.ts';
 
 export async function handleResearch(ctx: AppContext, input: AdsResearchInput): Promise<ResultEnvelope<unknown>> {
+  if (input.action === 'ad_groups') return draftAdGroupsFromClusters(ctx, input);
   if (input.action !== 'start') {
     return saveResearchRecord(ctx, input);
   }

@@ -52,6 +52,22 @@ Ads Workbench builds only Search. For the others, give the advice and say that i
 - An ad group has the traffic its ads need. Three ads take at least 5 conversions or 350 clicks in four weeks to compare; a smaller ad group has one ad. Keywords with too little traffic for an ad group of their own join the nearest one whose ad and page answer them. Small ad groups with the same text, such as one per town, have one ad each and are judged together.
 - Pin a headline only when the sentence breaks without it.
 
+### From keyword clusters to ad groups
+
+Keyword research can group its keywords by meaning, and `ads_research` (`action: "ad_groups"`) turns those clusters into a first draft. A cluster is one topic a page could cover, which is often wider than one ad can answer. The draft has counted; these are yours to judge:
+
+| The draft says | Decide |
+| --- | --- |
+| `ad_groups` | Whether one ad and one page answer every keyword in it. `split_words` on a large one are the words that tell its keywords apart ("house", "flat", "calculator"): split where the customer wants something else. |
+| `small`, `suggestion: "join"` | Which of the ad groups in `nearby.ad_groups` has the ad and the page that answer it. The first is the nearest by words, which is not always the nearest by meaning. |
+| `small`, `suggestion: "together"` | Whether the small clusters in `nearby.small` are one thing the customer wants. Together they have the searches for an ad group of their own. |
+| `small`, `suggestion: "alone"` | An ad group with one ad when it is something the client sells, otherwise leave it out. |
+| `covered_by` on a keyword | As phrase, the shorter keyword already shows ads on this search. Keep the longer one only where it needs a bid or an ad of its own. With `ad_group`, the shorter one sits in another ad group and the two compete for the search: keep one, or block the search in the other. |
+| `one_word`, `intent`, `fit_band`, `brand` | The match-type table above, and the fit before the figures. A search from someone who is reading up is a keyword only when the client wants those people. |
+
+- An ad group in the draft has at least 350 searches a month. That is the ceiling on its clicks, so estimate the clicks from the account's own figures before you give it three ads.
+- The research's own subject can end up among the small clusters, because people search for it in few words. Look there for what the client sells before you look at the largest ad group.
+
 ## AI Max
 
 Off. It lets Google show ads on searches the keywords do not cover, and Google turns it on by default in new Search campaigns. The exported files turn it off.
